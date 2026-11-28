@@ -1,0 +1,151 @@
+import { useRef, useState } from 'react';
+import { ALERT_RULES } from '../../core/alerts';
+import { DEFAULT_TAX, uid } from '../../core/defaults';
+import { todayKey } from '../../core/months';
+import { makeBackup, parseBackup, SCHEMA_VERSION } from '../../core/schema';
+import type { Settings as S, TaxParams } from '../../core/types';
+import { deleteScenario, putScenario, saveProfile, saveSettings } from '../../db/actions';
+import { replaceAll, wipe } from '../../db/db';
+import { sampleData } from '../../sample/sample';
+import { Card, Field, MoneyInput, Page, toast, useData } from '../components';
+import { Toggle } from './Profile';
+
+const pctIn = (v: number) => Math.round(v * 10000) / 100;
+
+export function Settings() {
+  const data = useData();
+  const s = data.settings;
+  const set = (patch: Partial<S>) => saveSettings({ ...s, ...patch });
+  const setTax = (patch: Partial<TaxParams>) => set({ tax: { ...s.tax, ...patch } });
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [newCat, setNewCat] = useState('');
+
+  function downloadBackup() {
+    const json = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: `financas-backup-${todayKey()}.json` });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function restore(file: File) {
+    try {
+      const d = parseBackup(await file.text());
+      if (!confirm('Restaurar este backup? Os dados atuais serão substituídos.')) return;
+      await replaceAll(d);
+      toast('Backup restaurado.');
+    } catch (e) {
+      alert((e as Error).message);
+    }
+  }
+
+  return (
+    <Page title="Configurações" back>
+      <Card title="INSS (progressivo)" actions={<button className="btn small" onClick={() => setTax({ inss: structuredClone(DEFAULT_TAX.inss) })}>Padrão {DEFAULT_TAX.year}</button>}>
+        {s.tax.inss.map((b, i) => (
+          <div className="grid2" key={i}>
+            <Field label={`Faixa ${i + 1}: até`}>
+              <MoneyInput value={b.upTo} onChange={(v) => setTax({ inss: s.tax.inss.map((x, j) => (j === i ? { ...x, upTo: v } : x)) })} />
+            </Field>
+            <Field label="Alíquota (%)">
+              <MoneyInput value={pctIn(b.rate)} onChange={(v) => setTax({ inss: s.tax.inss.map((x, j) => (j === i ? { ...x, rate: (v ?? 0) / 100 } : x)) })} />
+            </Field>
+          </div>
+        ))}
+        <p className="muted small">A última faixa é o teto de contribuição.</p>
+      </Card>
+
+      <Card title="Imposto de renda">
+        <Field label="Isento até (renda mensal)">
+          <MoneyInput value={s.tax.irExemptUpTo} onChange={(v) => setTax({ irExemptUpTo: v ?? 0 })} />
+        </Field>
+        <Field label="Redução parcial até" hint="Entre a isenção e este valor, o IR tem redução de transição.">
+          <MoneyInput value={s.tax.irReducerUpTo} onChange={(v) => setTax({ irReducerUpTo: v ?? 0 })} />
+        </Field>
+        <button className="btn small" onClick={() => setTax({ ...structuredClone(DEFAULT_TAX), inss: s.tax.inss })}>Restaurar IR padrão {DEFAULT_TAX.year}</button>
+      </Card>
+
+      <Card title="Saldo e rendimento">
+        <Field label="Taxa de rendimento de referência (% ao mês)" hint="Só para projetar o saldo guardado. Valor educativo, não é recomendação.">
+          <MoneyInput value={pctIn(s.referenceYieldMonthly)} onChange={(v) => set({ referenceYieldMonthly: (v ?? 0) / 100 })} />
+        </Field>
+        <Field label="Saldo guardado inicial" hint="Usado até o primeiro fechamento.">
+          <MoneyInput value={s.initialSavedBalance} onChange={(v) => set({ initialSavedBalance: v ?? 0 })} />
+        </Field>
+      </Card>
+
+      <Card title="Categorias e orçamento variável">
+        {s.categories.map((c) => (
+          <div className="inline" key={c}>
+            <span className="grow">{c}</span>
+            <MoneyInput value={s.variableBudgets[c] ?? 0} onChange={(v) => set({ variableBudgets: { ...s.variableBudgets, [c]: v ?? 0 } })} />
+            <button className="icon" aria-label={`Remover ${c}`} onClick={() => confirm(`Remover a categoria ${c}? Lançamentos antigos continuam.`) && set({ categories: s.categories.filter((x) => x !== c) })}>×</button>
+          </div>
+        ))}
+        <div className="inline">
+          <input className="input" placeholder="Nova categoria" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+          <button className="btn small" onClick={() => { const c = newCat.trim(); if (c && !s.categories.includes(c)) set({ categories: [...s.categories, c] }); setNewCat(''); }}>Adicionar</button>
+        </div>
+      </Card>
+
+      <Card title="Cenários" actions={
+        <button className="btn small" onClick={() => putScenario({ id: uid(), name: 'Novo cenário', applySplits: true, include13th: true, includePlr: true, includeOtherEventual: true })}>+ Cenário</button>
+      }>
+        {data.scenarios.map((sc) => (
+          <div className="item" key={sc.id}>
+            <div className="inline">
+              <input className="input" value={sc.name} onChange={(e) => putScenario({ ...sc, name: e.target.value })} />
+              {data.scenarios.length > 1 && sc.id !== s.activeScenarioId && (
+                <button className="icon" aria-label="Remover" onClick={() => confirm(`Remover ${sc.name}?`) && deleteScenario(sc.id)}>×</button>
+              )}
+            </div>
+            <div className="checks">
+              {([['applySplits', 'Aplica divisão dos fixos'], ['include13th', '13º'], ['includePlr', 'PLR'], ['includeOtherEventual', 'Férias/outros']] as const).map(([k, label]) => (
+                <label className="check" key={k}>
+                  <input type="checkbox" checked={sc[k]} onChange={(e) => putScenario({ ...sc, [k]: e.target.checked })} /> {label}
+                </label>
+              ))}
+            </div>
+            <label className="check">
+              <input type="radio" name="active" checked={sc.id === s.activeScenarioId} onChange={() => set({ activeScenarioId: sc.id })} /> Cenário ativo (Início e fechamento)
+            </label>
+          </div>
+        ))}
+      </Card>
+
+      <Card title="Alertas">
+        {ALERT_RULES.map((r) => {
+          const cfg = s.alerts[r.id] ?? { enabled: r.enabled, threshold: r.threshold };
+          return (
+            <div className="inline" key={r.id}>
+              <span className="grow">{r.title}</span>
+              {r.threshold !== undefined && (
+                <MoneyInput value={cfg.threshold ?? r.threshold} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, threshold: v ?? r.threshold } } })} />
+              )}
+              <Toggle checked={cfg.enabled} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, enabled: v } } })} />
+            </div>
+          );
+        })}
+      </Card>
+
+      <Card title="Para a análise (exportação)">
+        <Field label="A confirmar (um por linha)">
+          <textarea className="input" rows={3} value={data.profile.toConfirm.join('\n')} onChange={(e) => saveProfile({ ...data.profile, toConfirm: e.target.value.split('\n').filter((x, i, a) => x.trim() || i === a.length - 1) })} />
+        </Field>
+        <Field label="Decisões tomadas (uma por linha)">
+          <textarea className="input" rows={3} value={data.profile.decisions.join('\n')} onChange={(e) => saveProfile({ ...data.profile, decisions: e.target.value.split('\n').filter((x, i, a) => x.trim() || i === a.length - 1) })} />
+        </Field>
+      </Card>
+
+      <Card title="Backup">
+        <button className="btn block" onClick={downloadBackup}>Exportar backup (.json)</button>
+        <button className="btn block" onClick={() => fileRef.current?.click()}>Restaurar backup</button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ''; }} />
+        <button className="btn block danger-text" onClick={async () => { if (confirm('Substituir tudo pelos dados de exemplo?')) await replaceAll(sampleData()); }}>Carregar dados de exemplo</button>
+        <button className="btn block danger-text" onClick={async () => { if (confirm('Apagar TODOS os dados deste aparelho? Faça um backup antes.')) await wipe(); }}>Apagar tudo</button>
+        <p className="muted small">Versão {__APP_VERSION__} · esquema de dados v{SCHEMA_VERSION}. Os dados ficam só neste aparelho.</p>
+      </Card>
+    </Page>
+  );
+}

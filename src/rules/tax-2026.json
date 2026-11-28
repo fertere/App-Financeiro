@@ -1,0 +1,27 @@
+{
+  "year": 2026,
+  "inss": [
+    { "upTo": 1621.00, "rate": 0.075 },
+    { "upTo": 2902.84, "rate": 0.09 },
+    { "upTo": 4354.27, "rate": 0.12 },
+    { "upTo": 8475.55, "rate": 0.14 }
+  ],
+  "irrf": [
+    { "upTo": 2428.80, "rate": 0, "deduction": 0 },
+    { "upTo": 2826.65, "rate": 0.075, "deduction": 182.16 },
+    { "upTo": 3751.05, "rate": 0.15, "deduction": 394.16 },
+    { "upTo": 4664.68, "rate": 0.225, "deduction": 675.49 },
+    { "upTo": null, "rate": 0.275, "deduction": 908.73 }
+  ],
+  "irExemptUpTo": 5000,
+  "irReducerUpTo": 7350,
+  "irReducerA": 978.62,
+  "irReducerB": 0.133145,
+  "plr": [
+    { "upTo": 7640.80, "rate": 0, "deduction": 0 },
+    { "upTo": 9922.28, "rate": 0.075, "deduction": 573.06 },
+    { "upTo": 13167.00, "rate": 0.15, "deduction": 1317.23 },
+    { "upTo": 16380.38, "rate": 0.225, "deduction": 2304.76 },
+    { "upTo": null, "rate": 0.275, "deduction": 3123.78 }
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  { "id": "negative-surplus", "kind": "negativeSurplus", "severity": "danger",
+    "title": "Sobra negativa", "message": "A sobra prevista de {month} é {value}.", "enabled": true },
+  { "id": "fixed-over-ceiling", "kind": "fixedOverCeiling", "severity": "warning",
+    "title": "Custo fixo acima do teto", "message": "{name} em {month}: {value} (orçado {budget}).", "enabled": true },
+  { "id": "variable-above-average", "kind": "variableAboveAverage", "severity": "warning",
+    "title": "Gasto variável acima da média", "message": "{name} ficou acima da média dos 3 meses anteriores em {months}.", "enabled": true },
+  { "id": "savings-falling", "kind": "savingsFalling", "severity": "warning",
+    "title": "Saldo guardado caindo", "message": "Saldo de {month}: {value} (antes {previous}).", "enabled": true },
+  { "id": "debt-overdue", "kind": "debtOverdue", "severity": "danger",
+    "title": "Parcela vencida", "message": "{name}: parcela {n} de {month} não marcada como paga.", "enabled": true },
+  { "id": "big-purchase", "kind": "bigPurchase", "severity": "info",
+    "title": "Compra grande", "message": "{name} ({value}) equivale a {months} meses de sobra.", "enabled": true, "threshold": 500 }
+]

@@ -1,0 +1,144 @@
+import alertRules from '../rules/alerts.json';
+import { formatBRL, round2 } from './money';
+import { addMonths, monthLabel, monthOf } from './months';
+import { activeScenario, projectMonth, sortedClosings, variableSpendByCategory, realizeMonth } from './projection';
+import type { AppData, DateKey, Expense, MonthKey } from './types';
+
+export type Severity = 'info' | 'warning' | 'danger';
+
+export interface AlertRule {
+  id: string;
+  kind: string;
+  severity: Severity;
+  title: string;
+  message: string;
+  enabled: boolean;
+  threshold?: number;
+}
+
+export interface Alert {
+  key: string;
+  ruleId: string;
+  severity: Severity;
+  title: string;
+  message: string;
+}
+
+export const ALERT_RULES = alertRules as AlertRule[];
+
+type Ctx = { data: AppData; today: DateKey; month: MonthKey; rule: AlertRule; threshold?: number };
+type Hit = { key: string; vars: Record<string, string | number> };
+
+function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
+}
+
+/** Sobra média prevista dos próximos 12 meses (base para "quantos meses de sobra"). */
+export function averageSurplus(data: AppData, from: MonthKey): number {
+  const sc = activeScenario(data);
+  const values = Array.from({ length: 12 }, (_, i) => projectMonth(data, sc, addMonths(from, i)).totals.surplus);
+  return round2(values.reduce((a, b) => a + b, 0) / values.length);
+}
+
+/** Quantos meses de sobra uma compra consome (null se a sobra média não é positiva). */
+export function monthsOfSurplus(data: AppData, amount: number, from: MonthKey): number | null {
+  const avg = averageSurplus(data, from);
+  return avg > 0 ? Math.round((amount / avg) * 10) / 10 : null;
+}
+
+export function isBigPurchase(data: AppData, e: Pick<Expense, 'amount'>): boolean {
+  const cfg = data.settings.alerts['big-purchase'];
+  const rule = ALERT_RULES.find((r) => r.id === 'big-purchase');
+  const threshold = cfg?.threshold ?? rule?.threshold ?? 500;
+  return (cfg?.enabled ?? true) && e.amount >= threshold;
+}
+
+const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
+  negativeSurplus: ({ data, month }) => {
+    const s = projectMonth(data, activeScenario(data), month).totals.surplus;
+    return s < 0 ? [{ key: month, vars: { month: monthLabel(month), value: formatBRL(s) } }] : [];
+  },
+
+  fixedOverCeiling: ({ data }) => {
+    const last = sortedClosings(data).at(-1);
+    if (!last) return [];
+    const r = realizeMonth(data, activeScenario(data), last.month, last);
+    return r.fixed
+      .filter((f) => f.total > f.budget)
+      .map((f) => ({
+        key: `${last.month}-${f.costId}`,
+        vars: { name: f.name, month: monthLabel(last.month), value: formatBRL(f.total), budget: formatBRL(f.budget) },
+      }));
+  },
+
+  variableAboveAverage: ({ data, month }) => {
+    const spend = (m: MonthKey) => variableSpendByCategory(data, m);
+    const avg3 = (m: MonthKey, cat: string) =>
+      [1, 2, 3].reduce((a, i) => a + (spend(addMonths(m, -i))[cat] ?? 0), 0) / 3;
+    const prev = addMonths(month, -1);
+    // Só compara meses com 3 meses completos de histórico no app (evita falso alarme no início).
+    const firstMonth = data.expenses.reduce<MonthKey | null>((min, e) => {
+      const m = monthOf(e.date);
+      return !min || m < min ? m : min;
+    }, null);
+    if (!firstMonth || addMonths(prev, -3) < firstMonth) return [];
+    const hits: Hit[] = [];
+    for (const cat of data.settings.categories) {
+      const above = (m: MonthKey) => {
+        const a = avg3(m, cat);
+        return a > 0 && (spend(m)[cat] ?? 0) > a;
+      };
+      if (above(month) && above(prev))
+        hits.push({ key: `${month}-${cat}`, vars: { name: cat, months: `${monthLabel(prev)} e ${monthLabel(month)}` } });
+    }
+    return hits;
+  },
+
+  savingsFalling: ({ data }) => {
+    const list = sortedClosings(data);
+    if (list.length < 2) return [];
+    const [a, b] = list.slice(-2);
+    return b.savedBalance < a.savedBalance
+      ? [{ key: b.month, vars: { month: monthLabel(b.month), value: formatBRL(b.savedBalance), previous: formatBRL(a.savedBalance) } }]
+      : [];
+  },
+
+  debtOverdue: ({ data, today }) => {
+    const hits: Hit[] = [];
+    for (const d of data.debts) {
+      for (let i = 0; i < d.count; i++) {
+        if (d.paid[i]) continue;
+        const m = addMonths(d.startMonth, i);
+        const due = `${m}-${String(Math.min(d.dueDay, 28)).padStart(2, '0')}`;
+        if (today > due) hits.push({ key: `${d.id}-${i}`, vars: { name: d.name, n: i + 1, month: monthLabel(m) } });
+      }
+    }
+    return hits;
+  },
+
+  bigPurchase: ({ data, month }) =>
+    data.expenses
+      .filter((e) => monthOf(e.date) === month && isBigPurchase(data, e))
+      .map((e) => {
+        const n = monthsOfSurplus(data, e.amount, month);
+        return {
+          key: e.id,
+          vars: { name: e.note || e.category, value: formatBRL(e.amount), months: n === null ? '—' : String(n).replace('.', ',') },
+        };
+      }),
+};
+
+export function evaluateAlerts(data: AppData, today: DateKey): Alert[] {
+  const month = monthOf(today);
+  const out: Alert[] = [];
+  for (const rule of ALERT_RULES) {
+    const cfg = data.settings.alerts[rule.id];
+    if (!(cfg?.enabled ?? rule.enabled)) continue;
+    const ev = evaluators[rule.kind];
+    if (!ev) continue;
+    for (const h of ev({ data, today, month, rule, threshold: cfg?.threshold ?? rule.threshold })) {
+      out.push({ key: `${rule.id}:${h.key}`, ruleId: rule.id, severity: rule.severity, title: rule.title, message: fill(rule.message, h.vars) });
+    }
+  }
+  return out;
+}
