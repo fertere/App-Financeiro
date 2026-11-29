@@ -1,0 +1,62 @@
+name: APK Android
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Gerar APK assinado
+        working-directory: android
+        env:
+          # Chave de assinatura (secrets do repositório). Sem ela o APK sai com chave de debug descartável.
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          else
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 ausente: APK assinado com chave de debug (não atualiza por cima)."
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease -PversionCode=${{ github.run_number }} --no-daemon
+      - name: Publicar na Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          cp android/app/build/outputs/apk/release/app-release.apk financas.apk
+          NOTES="APK Android da versão $VERSION (build ${{ github.run_number }}). Baixe financas.apk no celular e instale."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" financas.apk --clobber
+          else
+            gh release create "$TAG" financas.apk --title "Finanças $VERSION" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: financas-apk
+          path: financas.apk

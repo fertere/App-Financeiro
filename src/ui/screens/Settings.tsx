@@ -8,6 +8,7 @@ import { deleteScenario, putScenario, saveProfile, saveSettings } from '../../db
 import { replaceAll, wipe } from '../../db/db';
 import { sampleData } from '../../sample/sample';
 import { Card, Field, MoneyInput, Page, toast, useData } from '../components';
+import { deliverFile, isNative } from '../platform';
 import { Toggle } from './Profile';
 
 const pctIn = (v: number) => Math.round(v * 10000) / 100;
@@ -20,13 +21,13 @@ export function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [newCat, setNewCat] = useState('');
 
-  function downloadBackup() {
+  async function downloadBackup() {
     const json = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement('a'), { href: url, download: `financas-backup-${todayKey()}.json` });
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      await deliverFile(`financas-backup-${todayKey()}.json`, json, 'application/json', 'Backup do Finanças');
+    } catch (e) {
+      alert((e as Error).message);
+    }
   }
 
   async function restore(file: File) {
@@ -141,7 +142,7 @@ export function Settings() {
       <Card title="Backup">
         <button className="btn block" onClick={downloadBackup}>Exportar backup (.json)</button>
         <button className="btn block" onClick={() => fileRef.current?.click()}>Restaurar backup</button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ''; }} />
+        <input ref={fileRef} type="file" accept={isNative ? '*/*' : 'application/json,.json'} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ''; }} />
         <button className="btn block danger-text" onClick={async () => { if (confirm('Substituir tudo pelos dados de exemplo?')) await replaceAll(sampleData()); }}>Carregar dados de exemplo</button>
         <button className="btn block danger-text" onClick={async () => { if (confirm('Apagar TODOS os dados deste aparelho? Faça um backup antes.')) await wipe(); }}>Apagar tudo</button>
         <p className="muted small">Versão {__APP_VERSION__} · esquema de dados v{SCHEMA_VERSION}. Os dados ficam só neste aparelho.</p>

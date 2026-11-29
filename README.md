@@ -10,7 +10,26 @@ npm test           # testes do núcleo
 npm run build      # gera dist/ (site estático; publicar em qualquer hospedagem estática)
 npm run preview    # serve o build localmente
 ```
-Instalar no Android: abra o link publicado (HTTPS) no Chrome → menu → "Instalar app".
+### Android (APK)
+O workflow `APK Android` gera o APK a cada push na `main` e publica em **Releases**:
+https://github.com/fertere/App-Financeiro/releases/latest/download/financas.apk
+No celular: baixe, toque no arquivo e permita "instalar apps desconhecidos" para o navegador/gerenciador de arquivos.
+Atualizar = instalar o APK novo por cima (mesma chave, os dados ficam).
+
+Assinatura: secrets do repositório `ANDROID_KEYSTORE_BASE64` (keystore em base64, alias `financas`) e
+`ANDROID_KEYSTORE_PASSWORD`. Sem eles o APK sai com chave de debug descartável, que não atualiza por cima.
+**Não perca a keystore**: sem ela não há como atualizar o app instalado sem desinstalar.
+
+Localmente (precisa Android SDK + JDK 21):
+```bash
+npm run android                      # build web + copia para android/
+cd android && ./gradlew assembleRelease
+```
+Ícones/splash: edite `assets/` e rode `npx capacitor-assets generate --android`.
+
+### PWA
+Também dá para usar pelo navegador: abra o link publicado (HTTPS) no Chrome → menu → "Instalar app".
+Os dados da PWA e do APK são separados; use backup/restauração para passar de um para o outro.
 
 ## Estrutura
 ```
@@ -19,7 +38,8 @@ src/rules/     regras como DADOS: tabela INSS/IR 2026, alertas, categorias
 src/knowledge/ base de conhecimento (v3)
 src/sample/    dados de exemplo da 1ª abertura
 src/db/        IndexedDB (Dexie): tabelas e gravação
-src/ui/        telas React
+src/ui/        telas React (platform.ts: diferenças navegador × APK)
+android/       projeto nativo Capacitor (gerado; ajustados build.gradle e res/)
 ```
 
 ## Decisões e suposições da v1
