@@ -2,6 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.1.0] — 2026-11-29
+### Adicionado
+- App Android nativo (APK) com Capacitor 8, embutindo o mesmo build web. Roda sem Chrome e 100% offline.
+- Workflow `APK Android` (GitHub Actions): a cada push na `main` gera o APK assinado e publica em Releases (`financas.apk`); em PR só compila.
+- Assinatura por secrets do repositório (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`); a chave não fica no código.
+- Ícone adaptativo e splash do Android (`assets/` → `npx capacitor-assets generate --android`).
+### Alterado
+- Backup e "Enviar para o Claude" usam o menu de compartilhar nativo dentro do APK (o WebView não faz download de arquivo nem tem `navigator.share`).
+- Service worker só é registrado no navegador (no APK os arquivos já estão dentro do app).
+### Observações
+- Esquema de dados inalterado (v1). Os dados do APK ficam separados dos da PWA no Chrome: para levar, exporte o backup na PWA e restaure no APK.
+
 ## [1.0.0] — 2026-11-28
 ### Adicionado
 - PWA (React + TypeScript + Vite) instalável e 100% offline; dados em IndexedDB (Dexie). Esquema de dados v1.

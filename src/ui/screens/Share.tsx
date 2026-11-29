@@ -1,6 +1,7 @@
 import { exportProvider } from '../../core/export';
 import { todayKey } from '../../core/months';
 import { toast, useData } from '../components';
+import { deliverFile, isNative } from '../platform';
 
 /** "Enviar para o Claude": gera o Markdown e abre o compartilhar do celular (ou copia). */
 export function ShareButton() {
@@ -8,7 +9,17 @@ export function ShareButton() {
   async function share() {
     const r = await exportProvider.run(data, todayKey());
     const text = r.markdown;
-    const file = new File([text], `ESTADO-ATUAL-${todayKey()}.md`, { type: 'text/markdown' });
+    const name = `ESTADO-ATUAL-${todayKey()}.md`;
+    if (isNative) {
+      // APK: menu de compartilhar nativo com o .md anexado (o WebView não tem navigator.share).
+      try {
+        await deliverFile(name, text, 'text/markdown', 'Estado atual');
+      } catch (e) {
+        alert((e as Error).message);
+      }
+      return;
+    }
+    const file = new File([text], name, { type: 'text/markdown' });
     try {
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: 'Estado atual', text });
@@ -25,10 +36,7 @@ export function ShareButton() {
       await navigator.clipboard.writeText(text);
       toast('Copiado para a área de transferência.');
     } catch {
-      const blob = URL.createObjectURL(file);
-      const a = Object.assign(document.createElement('a'), { href: blob, download: file.name });
-      a.click();
-      URL.revokeObjectURL(blob);
+      await deliverFile(name, text, 'text/markdown', 'Estado atual');
       toast('Arquivo .md baixado.');
     }
   }
