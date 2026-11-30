@@ -1,6 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AppData } from '../core/types';
 import { formatBRL } from '../core/money';
+import { Icon } from './icons';
+import { usePrefs } from './prefs';
 
 export const DataContext = createContext<AppData | null>(null);
 export function useData(): AppData {
@@ -80,9 +82,47 @@ export function Card(props: { title?: ReactNode; children: ReactNode; className?
   );
 }
 
-export function Money({ v, signed }: { v: number; signed?: boolean }) {
+export const HIDDEN = 'R$ ••••';
+
+/** Formatação que respeita "esconder valores". */
+export function useBRL(): (v: number) => string {
+  const { hideValues } = usePrefs();
+  return hideValues ? () => HIDDEN : formatBRL;
+}
+
+export function Money({ v, signed, animate }: { v: number; signed?: boolean; animate?: boolean }) {
+  const fmt = useBRL();
+  const shown = useCountUp(v, !!animate);
   const cls = signed ? (v < 0 ? 'neg' : 'pos') : '';
-  return <span className={`num ${cls}`}>{formatBRL(v)}</span>;
+  return <span className={`num ${cls}`}>{fmt(animate ? shown : v)}</span>;
+}
+
+const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Anima um número até o novo valor (ease-out, ~450 ms). Sem animação se o sistema pede movimento reduzido. */
+export function useCountUp(target: number, enabled = true): number {
+  const [value, setValue] = useState(enabled ? 0 : target);
+  const from = useRef(enabled ? 0 : target);
+  useEffect(() => {
+    if (!enabled || reducedMotion()) {
+      from.current = target;
+      setValue(target);
+      return;
+    }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / 450);
+      const v = a + (target - a) * (1 - (1 - k) ** 3);
+      from.current = v;
+      setValue(k < 1 ? v : target);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, enabled]);
+  return value;
 }
 
 export function Row(props: { label: ReactNode; value: ReactNode; strong?: boolean; sub?: ReactNode }) {
@@ -103,24 +143,37 @@ export function MonthInput(props: { value: string | null | undefined; onChange: 
   );
 }
 
-export function Page(props: { title: string; children: ReactNode; back?: boolean }) {
+export function Page(props: { title: string; children: ReactNode; back?: boolean | string; actions?: ReactNode; className?: string }) {
+  const href = typeof props.back === 'string' ? props.back : '#/mais';
   return (
-    <main className="page">
+    <main className={`page ${props.className ?? ''}`}>
       <header className="page-head">
         {props.back && (
-          <a className="back" href="#/mais" aria-label="Voltar">
-            ‹
+          <a className="back" href={href} aria-label="Voltar">
+            <Icon name="chevronLeft" size={26} />
           </a>
         )}
         <h1>{props.title}</h1>
+        {props.actions && <div className="head-actions">{props.actions}</div>}
       </header>
       {props.children}
     </main>
   );
 }
 
+/** Barra de progresso; muda de cor perto (≥ 85%) e acima do limite. */
+export function Progress({ ratio, label }: { ratio: number; label: string }) {
+  const state = ratio > 1 ? 'over' : ratio >= 0.85 ? 'near' : 'ok';
+  return (
+    <div className={`progress ${state}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
+      <span style={{ width: `${Math.min(1, ratio) * 100}%` }} />
+    </div>
+  );
+}
+
 let toastTimer: number | undefined;
-export function toast(msg: string) {
+/** Aviso curto no rodapé. Com `undo`, mostra o botão "Desfazer" por mais tempo. */
+export function toast(msg: string, undo?: () => void) {
   let el = document.getElementById('toast');
   if (!el) {
     el = document.createElement('div');
@@ -128,8 +181,29 @@ export function toast(msg: string) {
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  el.textContent = msg;
+  el.replaceChildren(document.createTextNode(msg));
+  if (undo) {
+    const b = document.createElement('button');
+    b.textContent = 'Desfazer';
+    b.onclick = () => {
+      undo();
+      el!.classList.remove('show');
+    };
+    el.appendChild(b);
+  }
   el.className = 'show';
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => el!.classList.remove('show'), 2500);
+  toastTimer = window.setTimeout(() => el!.classList.remove('show'), undo ? 5000 : 2500);
+}
+
+export function Skeleton() {
+  return (
+    <main className="page" aria-busy="true" aria-label="Carregando">
+      <div className="sk sk-title" />
+      <div className="sk sk-hero" />
+      <div className="sk sk-row" />
+      <div className="sk sk-card" />
+      <div className="sk sk-card" />
+    </main>
+  );
 }

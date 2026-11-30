@@ -16,18 +16,26 @@ export interface AlertRule {
   threshold?: number;
 }
 
+/** O que o alerta aponta, para a interface oferecer uma ação direta (o núcleo não sabe de telas). */
+export type AlertTarget =
+  | { kind: 'debtInstallment'; debtId: string; index: number }
+  | { kind: 'month'; month: MonthKey }
+  | { kind: 'category'; category: string; month: MonthKey }
+  | { kind: 'expense'; expenseId: string; month: MonthKey };
+
 export interface Alert {
   key: string;
   ruleId: string;
   severity: Severity;
   title: string;
   message: string;
+  target?: AlertTarget;
 }
 
 export const ALERT_RULES = alertRules as AlertRule[];
 
 type Ctx = { data: AppData; today: DateKey; month: MonthKey; rule: AlertRule; threshold?: number };
-type Hit = { key: string; vars: Record<string, string | number> };
+type Hit = { key: string; vars: Record<string, string | number>; target?: AlertTarget };
 
 function fill(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? `{${k}}`));
@@ -56,7 +64,7 @@ export function isBigPurchase(data: AppData, e: Pick<Expense, 'amount'>): boolea
 const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
   negativeSurplus: ({ data, month }) => {
     const s = projectMonth(data, activeScenario(data), month).totals.surplus;
-    return s < 0 ? [{ key: month, vars: { month: monthLabel(month), value: formatBRL(s) } }] : [];
+    return s < 0 ? [{ key: month, vars: { month: monthLabel(month), value: formatBRL(s) }, target: { kind: 'month', month } }] : [];
   },
 
   fixedOverCeiling: ({ data }) => {
@@ -68,6 +76,7 @@ const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
       .map((f) => ({
         key: `${last.month}-${f.costId}`,
         vars: { name: f.name, month: monthLabel(last.month), value: formatBRL(f.total), budget: formatBRL(f.budget) },
+        target: { kind: 'month' as const, month: last.month },
       }));
   },
 
@@ -89,7 +98,11 @@ const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
         return a > 0 && (spend(m)[cat] ?? 0) > a;
       };
       if (above(month) && above(prev))
-        hits.push({ key: `${month}-${cat}`, vars: { name: cat, months: `${monthLabel(prev)} e ${monthLabel(month)}` } });
+        hits.push({
+          key: `${month}-${cat}`,
+          vars: { name: cat, months: `${monthLabel(prev)} e ${monthLabel(month)}` },
+          target: { kind: 'category', category: cat, month },
+        });
     }
     return hits;
   },
@@ -99,7 +112,7 @@ const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
     if (list.length < 2) return [];
     const [a, b] = list.slice(-2);
     return b.savedBalance < a.savedBalance
-      ? [{ key: b.month, vars: { month: monthLabel(b.month), value: formatBRL(b.savedBalance), previous: formatBRL(a.savedBalance) } }]
+      ? [{ key: b.month, vars: { month: monthLabel(b.month), value: formatBRL(b.savedBalance), previous: formatBRL(a.savedBalance) }, target: { kind: 'month', month: b.month } }]
       : [];
   },
 
@@ -110,7 +123,8 @@ const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
         if (d.paid[i]) continue;
         const m = addMonths(d.startMonth, i);
         const due = `${m}-${String(Math.min(d.dueDay, 28)).padStart(2, '0')}`;
-        if (today > due) hits.push({ key: `${d.id}-${i}`, vars: { name: d.name, n: i + 1, month: monthLabel(m) } });
+        if (today > due)
+          hits.push({ key: `${d.id}-${i}`, vars: { name: d.name, n: i + 1, month: monthLabel(m) }, target: { kind: 'debtInstallment', debtId: d.id, index: i } });
       }
     }
     return hits;
@@ -124,6 +138,7 @@ const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
         return {
           key: e.id,
           vars: { name: e.note || e.category, value: formatBRL(e.amount), months: n === null ? '—' : String(n).replace('.', ',') },
+          target: { kind: 'expense' as const, expenseId: e.id, month },
         };
       }),
 };
@@ -137,7 +152,14 @@ export function evaluateAlerts(data: AppData, today: DateKey): Alert[] {
     const ev = evaluators[rule.kind];
     if (!ev) continue;
     for (const h of ev({ data, today, month, rule, threshold: cfg?.threshold ?? rule.threshold })) {
-      out.push({ key: `${rule.id}:${h.key}`, ruleId: rule.id, severity: rule.severity, title: rule.title, message: fill(rule.message, h.vars) });
+      out.push({
+        key: `${rule.id}:${h.key}`,
+        ruleId: rule.id,
+        severity: rule.severity,
+        title: rule.title,
+        message: fill(rule.message, h.vars),
+        target: h.target,
+      });
     }
   }
   return out;

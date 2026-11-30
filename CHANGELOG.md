@@ -2,6 +2,23 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.2.0] — 2026-11-30
+### Adicionado
+- Tema **Sistema / Claro / Escuro** (Configurações → Aparência, ou o botão no Início). Aplicado antes da 1ª pintura; acompanha a barra de status no APK (`@capacitor/status-bar`).
+- **Esconder valores** (olho no Início ou em Configurações): mostra `R$ ••••` nas telas de resumo (Início, Gastos, Ano, gráficos).
+- **Lançamento rápido**: botão "+" central na barra abre uma folha com teclado numérico próprio (centavos), categorias em chips, nota e data. Mostra na hora quantos meses de sobra uma compra grande representa.
+- **Início redesenhado**: cartão principal com a sobra do mês (verde/vermelho), entradas × saídas, atalhos (Lançar, Fechar mês, Enviar pro Claude, Ano), progresso dos variáveis × orçado, últimos lançamentos, saldo guardado com linha (informado × projeção) e próximos vencimentos com botão "Pagar".
+- **Gráficos em SVG próprio** (sem biblioteca): rosca de gastos por categoria (Gastos e Fechamento), barras da sobra mês a mês com os dois cenários (Ano), linha do saldo guardado (Início). Toque mostra o valor.
+- **Alertas acionáveis**: ícone por gravidade e ação direta ("Marcar como paga", "Ver o mês", "Ver lançamento"…). O núcleo informa o alvo (`Alert.target`); a tela decide a ação.
+- `core/insights.ts` (funções puras, com teste): parcelas a vencer, progresso dos variáveis, gastos por categoria (com agrupamento "Outras"), série do saldo guardado, lançamentos recentes.
+- Microinterações: transição entre telas, números animados, toque com escala, vibração leve ao lançar/pagar (`@capacitor/haptics` no APK, `navigator.vibrate` no navegador), "Desfazer" ao apagar gasto, custo fixo ou dívida e ao pagar parcela. Tudo respeita "reduzir movimento".
+- Fonte Inter variável embutida (offline), ícones SVG inline, skeleton no carregamento.
+### Alterado
+- Barra inferior: Início · Mês · **+** · Ano · Mais. O histórico de Gastos abre pelo Início ("Ver todos"), pelo Fechamento e por Mais; lista agrupada por dia.
+- Apagar lançamento/custo/dívida não pede mais confirmação: apaga e oferece "Desfazer" por 5 s.
+### Observações
+- **Esquema de dados inalterado (v1)**, sem migração. Tema e "esconder valores" ficam no `localStorage` do aparelho (fora do backup).
+
 ## [1.1.0] — 2026-11-29
 ### Adicionado
 - App Android nativo (APK) com Capacitor 8, embutindo o mesmo build web. Roda sem Chrome e 100% offline.

@@ -1,4 +1,4 @@
-# App de Finanças (v1)
+# App de Finanças
 
 PWA de planejamento financeiro pessoal: lançamentos, fechamento mensal (previsto × realizado), ano em cenários, alertas e exportação para análise no Claude. 100% offline, dados só no aparelho.
 
@@ -38,7 +38,8 @@ src/rules/     regras como DADOS: tabela INSS/IR 2026, alertas, categorias
 src/knowledge/ base de conhecimento (v3)
 src/sample/    dados de exemplo da 1ª abertura
 src/db/        IndexedDB (Dexie): tabelas e gravação
-src/ui/        telas React (platform.ts: diferenças navegador × APK)
+src/ui/        telas React (platform.ts: diferenças navegador × APK; prefs.ts: tema e esconder valores no localStorage;
+               charts.tsx: gráficos SVG; icons.tsx: ícones inline; QuickAdd.tsx: folha de lançamento rápido)
 android/       projeto nativo Capacitor (gerado; ajustados build.gradle e res/)
 ```
 
