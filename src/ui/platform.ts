@@ -29,3 +29,29 @@ export async function deliverFile(name: string, text: string, mime: string, titl
   URL.revokeObjectURL(url);
   return true;
 }
+
+/** Ícones da barra de status do Android acompanham o tema (no APK; no navegador vale a meta theme-color). */
+export async function applySystemBars(theme: 'light' | 'dark') {
+  if (!isNative) return;
+  try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setStyle({ style: theme === 'dark' ? Style.Dark : Style.Light });
+  } catch {
+    /* plugin indisponível: mantém o padrão do sistema */
+  }
+}
+
+/** Vibração curta de confirmação: Haptics no APK, navigator.vibrate no navegador (quando existe). */
+export async function haptic(kind: 'light' | 'success' = 'light') {
+  try {
+    if (isNative) {
+      const { Haptics, ImpactStyle, NotificationType } = await import('@capacitor/haptics');
+      if (kind === 'success') await Haptics.notification({ type: NotificationType.Success });
+      else await Haptics.impact({ style: ImpactStyle.Light });
+      return;
+    }
+    navigator.vibrate?.(kind === 'success' ? [12, 40, 12] : 10);
+  } catch {
+    /* sem vibração disponível */
+  }
+}

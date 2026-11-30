@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { monthOf, todayKey } from '../core/months';
 import { loadAll, requestPersistence } from '../db/db';
-import { DataContext } from './components';
+import { DataContext, Skeleton } from './components';
+import { Icon, type IconName } from './icons';
+import { openQuickAdd, QuickAddSheet } from './QuickAdd';
 import { Closing } from './screens/Closing';
 import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
@@ -28,15 +30,15 @@ function useHash(): string[] {
   return hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 }
 
-const TABS = [
-  ['', 'Início', '⌂'],
-  ['gastos', 'Gastos', '+'],
-  ['mes', 'Mês', '▦'],
-  ['ano', 'Ano', '▤'],
-  ['mais', 'Mais', '≡'],
-] as const;
+// O "+" central fica entre as abas; Gastos (histórico) é aberto pelo Início, pelo Mês e por Mais.
+const TABS: [string, string, IconName][] = [
+  ['', 'Início', 'home'],
+  ['mes', 'Mês', 'calendar'],
+  ['ano', 'Ano', 'chart'],
+  ['mais', 'Mais', 'grid'],
+];
 
-const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config'];
+const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos'];
 
 export function App() {
   const data = useLiveQuery(loadAll, [], undefined);
@@ -45,13 +47,14 @@ export function App() {
     requestPersistence();
   }, []);
 
-  if (data === undefined) return <div className="loading">Carregando…</div>;
+  if (data === undefined) return <Skeleton />;
   if (data === null) return <Welcome />;
 
+  const monthArg = arg && /^\d{4}-\d{2}$/.test(arg) ? arg : monthOf(todayKey());
   let screen;
   switch (route) {
-    case 'gastos': screen = <Expenses />; break;
-    case 'mes': screen = <Closing month={arg && /^\d{4}-\d{2}$/.test(arg) ? arg : monthOf(todayKey())} />; break;
+    case 'gastos': screen = <Expenses key={monthArg} month={monthArg} />; break;
+    case 'mes': screen = <Closing month={monthArg} />; break;
     case 'ano': screen = <Year />; break;
     case 'mais': screen = <More />; break;
     case 'perfil': screen = <Profile />; break;
@@ -64,15 +67,25 @@ export function App() {
 
   return (
     <DataContext.Provider value={data}>
-      {screen}
+      <div className="screen" key={route ?? ''}>
+        {screen}
+      </div>
       <nav className="tabs">
-        {TABS.map(([r, label, icon]) => (
-          <a key={r} href={`#/${r}`} className={current === r ? 'on' : ''}>
-            <span aria-hidden>{icon}</span>
-            {label}
-          </a>
+        {TABS.map(([r, label, icon], i) => (
+          <Fragment key={r}>
+            {i === 2 && (
+              <button className="fab" aria-label="Lançar gasto" onClick={openQuickAdd}>
+                <Icon name="plus" size={28} />
+              </button>
+            )}
+            <a href={`#/${r}`} className={current === r ? 'on' : ''} aria-current={current === r ? 'page' : undefined}>
+              <Icon name={icon} />
+              {label}
+            </a>
+          </Fragment>
         ))}
       </nav>
+      <QuickAddSheet />
     </DataContext.Provider>
   );
 }

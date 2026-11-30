@@ -4,7 +4,11 @@ import { addMonths, monthLong } from '../../core/months';
 import { activeScenario, lastSavedBalance, projectMonth, realizeMonth } from '../../core/projection';
 import type { Closing as C } from '../../core/types';
 import { deleteClosing, putClosing, putDebt } from '../../db/actions';
+import { categoryBreakdown } from '../../core/insights';
+import { Donut } from '../charts';
 import { Card, Field, MoneyInput, Page, toast, useData } from '../components';
+import { Icon } from '../icons';
+import { haptic } from '../platform';
 
 function Diff({ prev, real, inverse }: { prev: number; real: number; inverse?: boolean }) {
   const d = round2(real - prev);
@@ -31,19 +35,21 @@ export function Closing({ month }: { month: string }) {
   useEffect(() => setDraft(existing ?? blank()), [month, existing?.closedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const r = realizeMonth(data, sc, month, draft);
+  const slices = categoryBreakdown(data, month);
   const set = (patch: Partial<C>) => setDraft({ ...draft, ...patch });
 
   async function save() {
     await putClosing({ ...draft, closedAt: new Date().toISOString() });
+    void haptic('success');
     toast(`Fechamento de ${monthLong(month)} salvo.`);
   }
 
   return (
     <Page title="Fechamento mensal">
       <div className="month-nav">
-        <a className="icon" href={`#/mes/${addMonths(month, -1)}`} aria-label="Mês anterior">‹</a>
+        <a className="icon" href={`#/mes/${addMonths(month, -1)}`} aria-label="Mês anterior"><Icon name="chevronLeft" /></a>
         <strong>{monthLong(month)}</strong>
-        <a className="icon" href={`#/mes/${addMonths(month, 1)}`} aria-label="Próximo mês">›</a>
+        <a className="icon" href={`#/mes/${addMonths(month, 1)}`} aria-label="Próximo mês"><Icon name="chevronRight" /></a>
       </div>
       {existing && <p className="muted small center">Fechado em {new Date(existing.closedAt).toLocaleDateString('pt-BR')}. Edite e salve de novo se precisar.</p>}
 
@@ -100,7 +106,8 @@ export function Closing({ month }: { month: string }) {
         </Card>
       )}
 
-      <Card title="Gastos variáveis">
+      <Card title="Gastos variáveis" actions={<a className="link small" href={`#/gastos/${month}`}>Lançamentos</a>}>
+        {slices.length > 0 && <Donut slices={slices} total={r.totals.variable} />}
         <table className="table">
           <thead><tr><th>Categoria</th><th>Orçado</th><th>Real</th></tr></thead>
           <tbody>
@@ -120,7 +127,7 @@ export function Closing({ month }: { month: string }) {
               ))}
           </tbody>
         </table>
-        <p className="muted small">O realizado vem dos lançamentos em <a href="#/gastos">Gastos</a>.</p>
+        <p className="muted small">O realizado vem dos lançamentos em <a href={`#/gastos/${month}`}>Gastos</a>.</p>
       </Card>
 
       <Card title="Resultado">

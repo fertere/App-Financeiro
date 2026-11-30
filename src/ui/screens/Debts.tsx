@@ -3,7 +3,8 @@ import { round2 } from '../../core/money';
 import { addMonths, monthLabel, todayKey } from '../../core/months';
 import type { Debt } from '../../core/types';
 import { deleteDebt, putDebt } from '../../db/actions';
-import { Card, Field, Money, MoneyInput, MonthInput, Page, Row, useData } from '../components';
+import { Card, Field, Money, MoneyInput, MonthInput, Page, Row, toast, useData } from '../components';
+import { Icon } from '../icons';
 
 export function Debts() {
   const data = useData();
@@ -21,7 +22,7 @@ export function Debts() {
           <Card key={d.id}>
             <div className="inline">
               <input className="input" value={d.name} onChange={(e) => upd(d, { name: e.target.value })} />
-              <button className="icon" aria-label="Remover" onClick={() => confirm(`Remover ${d.name}?`) && deleteDebt(d.id)}>×</button>
+              <button className="icon" aria-label="Remover" onClick={async () => { await deleteDebt(d.id); toast(`${d.name} removida.`, () => void putDebt(d)); }}><Icon name="trash" size={18} /></button>
             </div>
             <div className="grid2">
               <Field label="Parcela"><MoneyInput value={d.installment} onChange={(v) => upd(d, { installment: v ?? 0 })} /></Field>

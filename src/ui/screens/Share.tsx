@@ -1,12 +1,13 @@
 import { exportProvider } from '../../core/export';
 import { todayKey } from '../../core/months';
 import { toast, useData } from '../components';
+import { Icon } from '../icons';
 import { deliverFile, isNative } from '../platform';
 
 /** "Enviar para o Claude": gera o Markdown e abre o compartilhar do celular (ou copia). */
-export function ShareButton() {
+export function useShare(): () => Promise<void> {
   const data = useData();
-  async function share() {
+  return async function share() {
     const r = await exportProvider.run(data, todayKey());
     const text = r.markdown;
     const name = `ESTADO-ATUAL-${todayKey()}.md`;
@@ -39,10 +40,14 @@ export function ShareButton() {
       await deliverFile(name, text, 'text/markdown', 'Estado atual');
       toast('Arquivo .md baixado.');
     }
-  }
+  };
+}
+
+export function ShareButton() {
+  const share = useShare();
   return (
-    <button className="btn block" onClick={share}>
-      Enviar para o Claude
+    <button className="btn block with-icon" onClick={share}>
+      <Icon name="send" size={18} /> Enviar para o Claude
     </button>
   );
 }

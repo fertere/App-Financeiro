@@ -10,11 +10,14 @@ import { sampleData } from '../../sample/sample';
 import { Card, Field, MoneyInput, Page, toast, useData } from '../components';
 import { deliverFile, isNative } from '../platform';
 import { Toggle } from './Profile';
+import { Icon } from '../icons';
+import { setPrefs, THEME_LABEL, usePrefs } from '../prefs';
 
 const pctIn = (v: number) => Math.round(v * 10000) / 100;
 
 export function Settings() {
   const data = useData();
+  const prefs = usePrefs();
   const s = data.settings;
   const set = (patch: Partial<S>) => saveSettings({ ...s, ...patch });
   const setTax = (patch: Partial<TaxParams>) => set({ tax: { ...s.tax, ...patch } });
@@ -43,6 +46,24 @@ export function Settings() {
 
   return (
     <Page title="Configurações" back>
+      <Card title="Aparência">
+        <div className="segmented" role="radiogroup" aria-label="Tema">
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <button key={t} role="radio" aria-checked={prefs.theme === t} className={prefs.theme === t ? 'on' : ''} onClick={() => setPrefs({ theme: t })}>
+              <Icon name={t === 'system' ? 'phone' : t === 'light' ? 'sun' : 'moon'} size={18} /> {THEME_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <span>
+            Esconder valores
+            <small className="muted"> nas telas de resumo (também pelo olho no Início)</small>
+          </span>
+          <Toggle checked={prefs.hideValues} onChange={(v) => setPrefs({ hideValues: v })} />
+        </div>
+        <p className="muted small">Preferências deste aparelho: não entram no backup.</p>
+      </Card>
+
       <Card title="INSS (progressivo)" actions={<button className="btn small" onClick={() => setTax({ inss: structuredClone(DEFAULT_TAX.inss) })}>Padrão {DEFAULT_TAX.year}</button>}>
         {s.tax.inss.map((b, i) => (
           <div className="grid2" key={i}>

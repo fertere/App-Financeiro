@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { formatBRL } from '../../core/money';
 import { monthLabel, monthOf, monthsOfYear, todayKey } from '../../core/months';
 import { projectSavings, projectYear } from '../../core/projection';
 import { saveSettings } from '../../db/actions';
-import { Card, Page, useData } from '../components';
+import { Bars } from '../charts';
+import { Card, Page, useBRL, useData } from '../components';
+import { Icon } from '../icons';
+import { usePrefs } from '../prefs';
 
-const short = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
 
 export function Year() {
   const data = useData();
+  const { hideValues } = usePrefs();
+  const fmt = useBRL();
+  const short = (v: number) => (hideValues ? '•••' : v.toLocaleString('pt-BR', { maximumFractionDigits: 0 }));
   const thisYear = Number(monthOf(todayKey()).slice(0, 4));
   const [year, setYear] = useState(Number(monthOf(todayKey()).slice(5)) >= 11 ? thisYear + 1 : thisYear);
   const [aId, setA] = useState(data.settings.activeScenarioId);
@@ -25,9 +29,9 @@ export function Year() {
   return (
     <Page title="Ano">
       <div className="month-nav">
-        <button className="icon" onClick={() => setYear(year - 1)} aria-label="Ano anterior">‹</button>
+        <button className="icon" onClick={() => setYear(year - 1)} aria-label="Ano anterior"><Icon name="chevronLeft" /></button>
         <strong>{year}</strong>
-        <button className="icon" onClick={() => setYear(year + 1)} aria-label="Próximo ano">›</button>
+        <button className="icon" onClick={() => setYear(year + 1)} aria-label="Próximo ano"><Icon name="chevronRight" /></button>
       </div>
 
       <div className="grid2">
@@ -39,10 +43,10 @@ export function Year() {
             <select className="input" value={col.sel} onChange={(e) => col.set(e.target.value)} aria-label={`Cenário ${i + 1}`}>
               {data.scenarios.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-            <div className="kv"><span>Entra</span><b className="num">{formatBRL(col.y.totals.income)}</b></div>
-            <div className="kv"><span>Sai</span><b className="num">{formatBRL(col.y.totals.out)}</b></div>
-            <div className="kv"><span>Sobra</span><b className={`num ${col.y.totals.surplus < 0 ? 'neg' : 'pos'}`}>{formatBRL(col.y.totals.surplus)}</b></div>
-            <div className="kv"><span>Saldo em dez</span><b className="num">{formatBRL(col.sav[months[11]])}</b></div>
+            <div className="kv"><span>Entra</span><b className="num">{fmt(col.y.totals.income)}</b></div>
+            <div className="kv"><span>Sai</span><b className="num">{fmt(col.y.totals.out)}</b></div>
+            <div className="kv"><span>Sobra</span><b className={`num ${col.y.totals.surplus < 0 ? 'neg' : 'pos'}`}>{fmt(col.y.totals.surplus)}</b></div>
+            <div className="kv"><span>Saldo em dez</span><b className="num">{fmt(col.sav[months[11]])}</b></div>
             {col.sel === data.settings.activeScenarioId ? (
               <span className="tag">ativo</span>
             ) : (
@@ -51,6 +55,13 @@ export function Year() {
           </Card>
         ))}
       </div>
+
+      <Card title="Sobra mês a mês">
+        <Bars
+          names={[A.name, B.id !== A.id ? B.name : undefined]}
+          data={ya.months.map((m, i) => ({ label: monthLabel(m.month).slice(0, 3), a: m.totals.surplus, b: B.id !== A.id ? yb.months[i].totals.surplus : undefined }))}
+        />
+      </Card>
 
       <Card title="Mês a mês">
         <div className="scroll-x">
@@ -70,7 +81,7 @@ export function Year() {
                 <tr key={m.month}>
                   <td>
                     <a href={`#/mes/${m.month}`}>{monthLabel(m.month)}</a>
-                    {closed.has(m.month) && <span title="Mês fechado"> ✓</span>}
+                    {closed.has(m.month) && <span className="closed-mark" title="Mês fechado"> ✓</span>}
                   </td>
                   <td className="num">{short(m.totals.income)}</td>
                   <td className="num">{short(m.totals.out)}</td>

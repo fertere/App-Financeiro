@@ -1,96 +1,93 @@
 import { useState } from 'react';
-import { isBigPurchase, monthsOfSurplus } from '../../core/alerts';
-import { uid } from '../../core/defaults';
-import { formatBRL, sum } from '../../core/money';
-import { addMonths, monthLong, monthOf, todayKey } from '../../core/months';
+import { categoryBreakdown } from '../../core/insights';
+import { sum } from '../../core/money';
+import { addMonths, monthLong } from '../../core/months';
+import type { Expense } from '../../core/types';
 import { deleteExpense, putExpense } from '../../db/actions';
-import { Card, MoneyInput, Page, Row, Money, toast, useData } from '../components';
+import { Donut } from '../charts';
+import { Card, Page, Row, Money, toast, useBRL, useData } from '../components';
+import { Icon } from '../icons';
+import { openQuickAdd } from '../QuickAdd';
 
-export function Expenses() {
+const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function dayTitle(d: string) {
+  const [y, m, dd] = d.split('-').map(Number);
+  return `${WEEK[new Date(y, m - 1, dd).getDay()]}, ${String(dd).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+}
+
+export function Expenses({ month: initial }: { month: string }) {
   const data = useData();
-  const today = todayKey();
-  const [amount, setAmount] = useState<number | null>(null);
-  const [category, setCategory] = useState(data.settings.categories[0] ?? 'Outros');
-  const [note, setNote] = useState('');
-  const [date, setDate] = useState(today);
-  const [warning, setWarning] = useState<string | null>(null);
-  const [month, setMonth] = useState(monthOf(today));
-  const [formKey, setFormKey] = useState(0);
+  const fmt = useBRL();
+  const [month, setMonth] = useState(initial);
 
-  const preview = amount && isBigPurchase(data, { amount }) ? monthsOfSurplus(data, amount, monthOf(date)) : null;
+  const list = data.expenses.filter((e) => e.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
+  const byDay = new Map<string, Expense[]>();
+  for (const e of list) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
+  const slices = categoryBreakdown(data, month);
+  const total = sum(list.map((e) => e.amount));
+  const over = data.settings.categories
+    .map((c) => ({ c, v: sum(list.filter((e) => e.category === c).map((e) => e.amount)), b: data.settings.variableBudgets[c] ?? 0 }))
+    .filter((x) => x.b > 0);
 
-  async function save() {
-    if (!amount || amount <= 0) return toast('Informe o valor.');
-    await putExpense({ id: uid(), date, amount, category, note: note.trim() || undefined });
-    if (isBigPurchase(data, { amount })) {
-      const n = monthsOfSurplus(data, amount, monthOf(date));
-      setWarning(
-        n === null
-          ? `Compra de ${formatBRL(amount)} com sobra média não positiva: ela sai direto do saldo guardado.`
-          : `Compra de ${formatBRL(amount)} equivale a ${String(n).replace('.', ',')} mês(es) de sobra prevista.`,
-      );
-    } else setWarning(null);
-    toast('Lançado.');
-    setAmount(null);
-    setNote('');
-    setFormKey((k) => k + 1);
+  async function remove(e: Expense) {
+    await deleteExpense(e.id);
+    toast('Lançamento apagado.', () => void putExpense(e));
   }
 
-  const list = data.expenses.filter((e) => monthOf(e.date) === month);
-  const byCat = data.settings.categories
-    .map((c) => ({ c, v: sum(list.filter((e) => e.category === c).map((e) => e.amount)), b: data.settings.variableBudgets[c] ?? 0 }))
-    .filter((x) => x.v || x.b);
-
   return (
-    <Page title="Gastos variáveis">
-      <Card title="Lançamento rápido">
-        <div key={formKey}>
-          <MoneyInput value={amount} onChange={setAmount} autoFocus />
-        </div>
-        <div className="chips">
-          {data.settings.categories.map((c) => (
-            <button key={c} className={`chip ${c === category ? 'on' : ''}`} onClick={() => setCategory(c)}>
-              {c}
-            </button>
-          ))}
-        </div>
-        <div className="inline">
-          <input className="input" placeholder="Nota (ex.: Uber, barbeiro)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <input className="input narrow" type="date" value={date} onChange={(e) => setDate(e.target.value || today)} />
-        </div>
-        {preview !== null && <p className="alert info">Isso equivale a {String(preview).replace('.', ',')} mês(es) de sobra prevista.</p>}
-        <button className="btn primary block" onClick={save}>Lançar</button>
-        {warning && <p className="alert warning">{warning}</p>}
-      </Card>
-
+    <Page title="Gastos variáveis" back="#/">
       <div className="month-nav">
-        <button className="icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mês anterior">‹</button>
+        <button className="icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mês anterior"><Icon name="chevronLeft" /></button>
         <strong>{monthLong(month)}</strong>
-        <button className="icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Próximo mês">›</button>
+        <button className="icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Próximo mês"><Icon name="chevronRight" /></button>
       </div>
 
+      <button className="btn primary block with-icon" onClick={openQuickAdd}>
+        <Icon name="plus" size={20} /> Lançar gasto
+      </button>
+
       <Card title="Por categoria">
-        {byCat.length === 0 && <p className="muted">Nada lançado neste mês.</p>}
-        {byCat.map((x) => (
-          <Row key={x.c} label={x.c} sub={x.b ? `orçado ${formatBRL(x.b)}` : undefined} value={<span className={x.b && x.v > x.b ? 'neg' : ''}><Money v={x.v} /></span>} />
-        ))}
-        {list.length > 0 && <Row label="Total" value={<Money v={sum(list.map((e) => e.amount))} />} strong />}
+        {slices.length === 0 ? <p className="muted">Nada lançado neste mês.</p> : <Donut slices={slices} total={total} />}
       </Card>
 
-      <Card title="Lançamentos">
-        <ul className="list">
-          {list.map((e) => (
-            <li key={e.id}>
-              <div>
-                <strong>{e.note || e.category}</strong>
-                <small className="muted"> {e.category} · {e.date.split('-').reverse().slice(0, 2).join('/')}</small>
-              </div>
-              <span className="num">{formatBRL(e.amount)}</span>
-              <button className="icon" aria-label="Apagar" onClick={() => confirm('Apagar lançamento?') && deleteExpense(e.id)}>×</button>
-            </li>
+      {over.length > 0 && (
+        <Card title="Orçado por categoria">
+          {over.map((x) => (
+            <Row
+              key={x.c}
+              label={x.c}
+              sub={`orçado ${fmt(x.b)}`}
+              value={<span className={x.v > x.b ? 'neg' : ''}><Money v={x.v} /></span>}
+            />
           ))}
-        </ul>
-      </Card>
+        </Card>
+      )}
+
+      {[...byDay].map(([day, items]) => (
+        <section key={day} className="day">
+          <header className="day-head">
+            <span>{dayTitle(day)}</span>
+            <span className="num">{fmt(sum(items.map((e) => e.amount)))}</span>
+          </header>
+          <Card>
+            <ul className="tx">
+              {items.map((e) => (
+                <li key={e.id}>
+                  <span className="avatar">{e.category.slice(0, 1)}</span>
+                  <div className="grow">
+                    <b>{e.note || e.category}</b>
+                    <small className="muted">{e.category}</small>
+                  </div>
+                  <span className="num">−{fmt(e.amount)}</span>
+                  <button className="icon" aria-label="Apagar" onClick={() => remove(e)}>
+                    <Icon name="trash" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </section>
+      ))}
     </Page>
   );
 }

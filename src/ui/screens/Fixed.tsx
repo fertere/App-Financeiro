@@ -4,7 +4,8 @@ import { monthOf, todayKey } from '../../core/months';
 import { activeScenario, fixedBudget, projectMonth } from '../../core/projection';
 import type { FixedCost, SplitRule } from '../../core/types';
 import { deleteFixed, putFixed } from '../../db/actions';
-import { Card, Field, Money, MoneyInput, MonthInput, Page, Row, useData } from '../components';
+import { Card, Field, Money, MoneyInput, MonthInput, Page, Row, toast, useData } from '../components';
+import { Icon } from '../icons';
 
 export function Fixed() {
   const data = useData();
@@ -23,7 +24,7 @@ export function Fixed() {
         <Card key={c.id}>
           <div className="inline">
             <input className="input" value={c.name} placeholder="Nome" onChange={(e) => upd(c, { name: e.target.value })} />
-            <button className="icon" aria-label="Remover" onClick={() => confirm(`Remover ${c.name}?`) && deleteFixed(c.id)}>×</button>
+            <button className="icon" aria-label="Remover" onClick={async () => { await deleteFixed(c.id); toast(`${c.name} removido.`, () => void putFixed(c)); }}><Icon name="trash" size={18} /></button>
           </div>
           <div className="grid3">
             <Field label="Valor típico"><MoneyInput value={c.amount} onChange={(v) => upd(c, { amount: v ?? 0 })} /></Field>
