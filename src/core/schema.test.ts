@@ -25,8 +25,30 @@ describe('backup e migração', () => {
     const d = sampleData() as unknown as Record<string, unknown>;
     delete (d.profile as Record<string, unknown>).decisions;
     delete d.closings;
-    const back = parseBackup(JSON.stringify({ app: 'app-financeiro', schemaVersion: 1, data: d }));
+    const back = parseBackup(JSON.stringify({ app: 'app-financeiro', schemaVersion: SCHEMA_VERSION, data: d }));
     expect(back.profile.decisions).toEqual([]);
     expect(back.closings).toEqual([]);
+  });
+  it('migra um backup da versão 1 para a atual', () => {
+    const v1 = sampleData() as unknown as Record<string, unknown>;
+    const s = v1.settings as Record<string, unknown>;
+    delete s.partnerName;
+    delete s.categoryRules;
+    delete v1.recurringExpenses;
+    delete v1.budgetPlans;
+    delete v1.netWorthItems;
+    (v1.fixedCosts as Record<string, unknown>[]).forEach((c) => delete c.dueDay);
+    v1.expenses = [{ id: 'e1', date: '2027-01-05', amount: 30, category: 'Transporte', note: 'uber' }];
+    const back = parseBackup(JSON.stringify({ app: 'app-financeiro', schemaVersion: 1, appVersion: '1.3.0', data: v1 }));
+    expect(back.expenses[0]).toEqual({
+      id: 'e1', date: '2027-01-05', amount: 30, category: 'Transporte', note: 'uber',
+      tags: [], shared: null, recurringId: null, externalId: null, createdAt: '2027-01-05T12:00:00.000Z',
+    });
+    expect(back.fixedCosts.every((c) => c.dueDay === null)).toBe(true);
+    expect(back.settings.partnerName).toBe('');
+    expect(back.settings.categoryRules).toEqual([]);
+    expect(back.recurringExpenses).toEqual([]);
+    expect(back.budgetPlans).toEqual([]);
+    expect(back.netWorthItems).toEqual([]);
   });
 });

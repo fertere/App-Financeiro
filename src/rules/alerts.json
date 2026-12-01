@@ -10,5 +10,7 @@
   { "id": "debt-overdue", "kind": "debtOverdue", "severity": "danger",
     "title": "Parcela vencida", "message": "{name}: parcela {n} de {month} não marcada como paga.", "enabled": true },
   { "id": "big-purchase", "kind": "bigPurchase", "severity": "info",
-    "title": "Compra grande", "message": "{name} ({value}) equivale a {months} meses de sobra.", "enabled": true, "threshold": 500 }
+    "title": "Compra grande", "message": "{name} ({value}) equivale a {months} meses de sobra.", "enabled": true, "threshold": 500 },
+  { "id": "budget-near", "kind": "budgetNear", "severity": "warning",
+    "title": "Orçamento da categoria", "message": "{name}: {pct}% do orçado em {month} ({spent} de {budget}).", "enabled": true, "threshold": 0.8 }
 ]

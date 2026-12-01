@@ -2,11 +2,21 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { monthOf, todayKey } from '../core/months';
 import { loadAll, requestPersistence } from '../db/db';
+import { runRecurring } from '../db/actions';
+import { LockScreen, useLocked } from './Lock';
+import { runAutoBackup, syncReminders, updateWidget } from './native';
+import { getPrefs } from './prefs';
 import { DataContext, Skeleton } from './components';
 import { Icon, type IconName } from './icons';
 import { haptic } from './platform';
 import { openQuickAdd, QuickAddSheet, useQuickAddOpen } from './QuickAdd';
+import { Calendar } from './screens/Calendar';
 import { Closing } from './screens/Closing';
+import { Import } from './screens/Import';
+import { NetWorth } from './screens/NetWorth';
+import { Plan } from './screens/Plan';
+import { Summary } from './screens/Summary';
+import { Settle } from './screens/Settle';
 import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
 import { Fixed } from './screens/Fixed';
@@ -39,9 +49,9 @@ const TABS: [string, string, IconName][] = [
   ['mais', 'Mais', 'grid'],
 ];
 
-const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos'];
+const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos', 'agenda', 'acerto', 'importar', 'patrimonio'];
 // Profundidade de cada rota: define se a transição entra pela direita (avançar) ou pela esquerda (voltar).
-const ORDER: Record<string, number> = { '': 0, gastos: 0.5, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
+const ORDER: Record<string, number> = { '': 0, gastos: 0.5, agenda: 0.5, acerto: 0.5, importar: 0.7, patrimonio: 4, plano: 1.5, resumo: 1.5, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
 
 /** Direção da última navegação, calculada na troca de rota (não a cada render). */
 function useDirection(route: string): 'fwd' | 'back' {
@@ -62,6 +72,37 @@ export function App() {
   useEffect(() => {
     requestPersistence();
   }, []);
+  // Lança os gastos recorrentes devidos ao abrir o app e ao voltar para ele (pode ter virado o dia).
+  const ready = !!data;
+  useEffect(() => {
+    if (!ready) return;
+    const run = () => void runRecurring(todayKey()).catch(() => undefined);
+    run();
+    const onVis = () => document.visibilityState === 'visible' && run();
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [ready]);
+  // Depois que os dados param de mudar (2 s): reagenda lembretes, atualiza o widget e faz o backup automático.
+  useEffect(() => {
+    if (!data) return;
+    const t = window.setTimeout(() => {
+      void syncReminders(data).catch(() => undefined);
+      void updateWidget(data);
+      void runAutoBackup(data).catch(() => undefined);
+    }, 2000);
+    return () => window.clearTimeout(t);
+  }, [data]);
+  // Atalho "#/lancar" (PWA instalada: segurar o ícone) com o app já aberto.
+  useEffect(() => {
+    if (route === 'lancar') {
+      history.replaceState(null, '', '#/');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      openQuickAdd();
+    }
+  }, [route]);
+  const locked = useLocked();
+
+  if (locked && getPrefs().lock) return <LockScreen />;
 
   if (data === undefined) return <Skeleton />;
   if (data === null) return <Welcome />;
@@ -70,6 +111,12 @@ export function App() {
   let screen;
   switch (route) {
     case 'gastos': screen = <Expenses key={monthArg} month={monthArg} />; break;
+    case 'agenda': screen = <Calendar key={monthArg} month={monthArg} />; break;
+    case 'acerto': screen = <Settle />; break;
+    case 'importar': screen = <Import />; break;
+    case 'plano': screen = <Plan key={monthArg} month={monthArg} />; break;
+    case 'resumo': screen = <Summary key={monthArg} month={monthArg} />; break;
+    case 'patrimonio': screen = <NetWorth />; break;
     case 'mes': screen = <Closing month={monthArg} />; break;
     case 'ano': screen = <Year />; break;
     case 'mais': screen = <More />; break;
@@ -79,7 +126,7 @@ export function App() {
     case 'config': screen = <Settings />; break;
     default: screen = <Home />;
   }
-  const current = MORE.includes(route ?? '') ? 'mais' : route ?? '';
+  const current = MORE.includes(route ?? '') ? 'mais' : route === 'plano' || route === 'resumo' ? 'mes' : route ?? '';
   const activeIdx = TABS.findIndex(([r]) => r === current);
 
   return (

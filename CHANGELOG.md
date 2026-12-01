@@ -2,6 +2,59 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.7.0] — 2026-12-01
+### Adicionado
+- **Orçamento base zero** (Mês → Plano do mês): renda prevista − fixos − parcelas − orçamento por categoria − **Guardar** = 0. Mostra quanto falta dar destino (ou o que passou) e "Mandar o resto para Guardar". O plano vale só para aquele mês (copia o do mês anterior ao criar); sem plano, vale o orçamento padrão das configurações. Projeção, barras de orçamento e alertas usam o plano do mês.
+- **Patrimônio líquido** (Mais → Patrimônio): o que você tem − o que deve, com evolução de até 12 meses. Saldo guardado e dívidas parceladas entram sozinhos; você adiciona itens (FGTS, investimento, empréstimo…) e atualiza o valor quando muda (cada mês guarda o seu).
+- **Resumo do mês** (Mês → Resumo; também abre pela notificação do dia 1º): sobra, entradas e saídas, destaques ("gastou 30% a mais em Transporte"), cada categoria contra a média dos 3 meses anteriores, entradas por fonte e variação do patrimônio.
+- **Destaques do mês** no Início (até 2), com link para o resumo.
+- Exportação para o Claude: patrimônio líquido (com itens) e destaques do último mês fechado.
+- `core/zeroBased.ts`, `core/netWorth.ts` e `categoryComparison` em `core/summary.ts`, com testes.
+### Alterado
+- **Esquema de dados v2 → v3, com migração automática**: tabelas novas `budgetPlans` (plano base zero por mês) e `netWorthItems` (itens de patrimônio). Nada é convertido; backups v1 e v2 continuam restaurando. Backup da v1.7 não abre em versões anteriores.
+
+## [1.6.0] — 2026-12-01
+### Adicionado
+- **Importar extrato OFX/CSV** (Mais → Importar extrato, ou em Gastos). Lê OFX 1.x/2.x e CSV de conta ou fatura (separador `;`, `,` ou tab; valores `1.234,56` ou `-1234.56`; datas `dd/mm/aaaa` ou ISO; colunas pelo cabeçalho). Só as saídas viram gasto; as entradas do arquivo aparecem somadas para conferir o fechamento. Prévia com categoria sugerida, duplicados desmarcados (id do banco ou mesma data + valor) e "Desfazer".
+- **Categorização por palavras-chave como dados**: `rules/category-keywords.json` (padrão) + regras suas (`settings.categoryRules`, editáveis em Configurações → Regras de categoria). "Lembrar" na prévia cria a regra.
+- **Detectar assinaturas**: em Gastos, "Parece assinatura" lista o que se repete em 3+ meses com valor parecido (±15%) e ainda não é recorrente. Um toque transforma em recorrente; o "×" dispensa.
+- **Lançar por texto** na folha de lançamento: "uber 25 ontem", "mercado 132,90 #casa", "barbeiro 40 12/02". Preenche valor, nota, categoria (nome da categoria ou regras), data e tags enquanto você digita; Enter lança.
+- `core/importer.ts`, `core/subscriptions.ts`, `core/textEntry.ts` com testes.
+### Observações
+- **Esquema de dados inalterado (v2)**: `Expense.externalId` e `settings.categoryRules` já vieram na v1.4. Sugestões dispensadas ficam no aparelho.
+
+## [1.5.0] — 2026-12-01
+### Adicionado
+- **Lembretes locais** (APK, `@capacitor/local-notifications`): dia 1º para fechar o mês anterior (some se já fechou), **resumo do mês** com destaques e véspera do vencimento de cada parcela não paga. Horário e cada tipo configuráveis em Configurações → Lembretes. Tocar na notificação abre a tela certa. Reagendado sempre que os dados mudam.
+- **Resumo do mês** no núcleo (`core/summary.ts`): categorias com variação ≥ 30% e ≥ R$ 50 contra a média dos 3 meses anteriores, categoria nova, maior gasto e sobra realizada × prevista.
+- **Backup automático** do .json: um arquivo por dia quando algo muda, guardando os 7 últimos. No APK vai para `Documentos/Financas` (sobrevive a desinstalar); no navegador, cópias internas com botão "Baixar". Liga/desliga e "Fazer agora" em Configurações.
+- **Bloqueio por PIN** (4 a 8 dígitos; só o hash SHA-256 com sal fica salvo) e **biometria** no APK (`@aparajita/capacitor-biometric-auth`). Bloqueia ao abrir e ao voltar depois de 1 minuto fora.
+- **Atalho ao segurar o ícone**: "Lançar gasto" (APK: `res/xml/shortcuts.xml` + `financas://lancar`; PWA instalada: `shortcuts` do manifest → `#/lancar`).
+- **Widget Android** (3×1): sobra prevista do mês, entradas × saídas e botão "+" que abre o lançamento. Respeita "esconder valores". Plugin local `WidgetBridge` (Java) recebe os textos do app.
+### Observações
+- **Esquema de dados inalterado (v2).** Lembretes, bloqueio e backup automático são preferências do aparelho (`localStorage`), fora do backup.
+- Novas permissões no APK: notificações, alarme exato, iniciar com o aparelho (reagendar lembretes) e biometria.
+
+## [1.4.0] — 2026-12-01
+### Adicionado
+- **Busca e filtro** em Gastos: texto (nota, categoria, #tag, sem diferenciar acento), categorias, tags, faixa de valor, período e "só divididos". Com filtro ativo, procura em todos os meses e mostra quantidade e total.
+- **Orçamento por categoria** com barra de progresso (Gastos) e novo alerta **"Orçamento da categoria"** ao chegar em 80% (limite editável em Configurações → Alertas). A regra é uma entrada nova em `rules/alerts.json`.
+- **Lançamento mais rápido**: atalhos com os valores/categorias que você mais repete (90 dias), categorias ordenadas pelo uso, e opções "Dividido", "Todo mês" e "Tags" na mesma folha.
+- **Gastos recorrentes**: marque "Todo mês" e o app lança sozinho no dia (meses curtos caem no último dia). Lista e botão de parar em Gastos → Recorrentes. Apagar um lançamento gerado não faz ele voltar.
+- **Gasto compartilhado e acerto de contas**: quem pagou e a sua parte (50/40/60%/tudo do outro). Na sobra entra só a sua parte. Tela "Acerto de contas" (Início e Mais) com quem deve a quem e "Marcar tudo como acertado".
+- **Tags** nos lançamentos (`#viagem`, `#casa`…), além da categoria.
+- **Entradas por fonte** no fechamento (salário, YouTube, 13º, PLR, outras entradas); o total recebido é a soma. Fechamentos antigos continuam com o total e ganham "Detalhar por fonte".
+- **Ano com gráficos**: saldo guardado mês a mês (informado × projetado), sobra realizada × prevista nos meses fechados e gasto do ano por categoria.
+- **Calendário** do mês com vencimentos de custos fixos (novo campo "Vence dia"), parcelas (com "Pagar") e recorrentes.
+- **"Pode gastar hoje"** no Início: o que resta do orçamento de variáveis ÷ dias restantes (sem orçamento: o que sobra depois de fixos e dívidas).
+- **Privacidade**: tocar no valor grande do Início esconde/mostra os valores; o Fechamento passou a respeitar "esconder valores".
+- Exportação para o Claude: seções de recorrentes, orçamento por categoria, divididos em aberto e entradas por fonte.
+- `core/`: `shared.ts`, `recurring.ts`, `search.ts`, `budget.ts`, `calendar.ts` e novas funções em `insights.ts`, todos com teste.
+### Alterado
+- **Esquema de dados v1 → v2, com migração automática** (no banco do aparelho e ao restaurar backup antigo): gasto ganha `createdAt`, `tags`, `shared`, `recurringId`, `externalId`; custo fixo ganha `dueDay`; fechamento ganha `incomeBySource`; configurações ganham `partnerName` e `categoryRules`; tabela nova `recurringExpenses`. Backup gerado na v1.4 não abre em versões anteriores.
+- Gasto variável da sobra passa a contar só a parte do usuário nos gastos divididos.
+- Atalho "Ver ano" do Início virou "Calendário" (o Ano continua na barra).
+
 ## [1.3.0] — 2026-12-01
 ### Adicionado
 - **Barra inferior flutuante** com 4 abas de mesmo espaço (Início · Mês · Ano · Mais) e uma pílula que desliza até a aba ativa. Vibração leve ao trocar de aba.

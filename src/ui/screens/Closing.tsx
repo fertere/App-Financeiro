@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { formatBRL, round2 } from '../../core/money';
+import { round2 } from '../../core/money';
 import { addMonths, monthLong } from '../../core/months';
-import { activeScenario, lastSavedBalance, projectMonth, realizeMonth } from '../../core/projection';
+import { activeScenario, closingIncome, lastSavedBalance, projectMonth, realizeMonth } from '../../core/projection';
 import type { Closing as C } from '../../core/types';
 import { deleteClosing, putClosing, putDebt } from '../../db/actions';
 import { categoryBreakdown } from '../../core/insights';
 import { Donut } from '../charts';
-import { Card, Field, MoneyInput, Page, toast, useData } from '../components';
+import { Card, Field, MoneyInput, Page, toast, useBRL, useData } from '../components';
 import { Icon } from '../icons';
 import { haptic } from '../platform';
 
 function Diff({ prev, real, inverse }: { prev: number; real: number; inverse?: boolean }) {
+  const formatBRL = useBRL();
   const d = round2(real - prev);
   const bad = inverse ? d < 0 : d > 0;
   return <span className={`num small ${d === 0 ? 'muted' : bad ? 'neg' : 'pos'}`}>{d === 0 ? '=' : (d > 0 ? '+' : '') + formatBRL(d)}</span>;
@@ -18,6 +19,7 @@ function Diff({ prev, real, inverse }: { prev: number; real: number; inverse?: b
 
 export function Closing({ month }: { month: string }) {
   const data = useData();
+  const formatBRL = useBRL();
   const sc = activeScenario(data);
   const existing = data.closings.find((c) => c.month === month);
   const p = projectMonth(data, sc, month);
@@ -25,6 +27,7 @@ export function Closing({ month }: { month: string }) {
   const blank = (): C => ({
     month,
     incomeRealized: p.totals.income,
+    incomeBySource: Object.fromEntries(p.incomes.map((i) => [i.key, i.amount])),
     fixedRealized: Object.fromEntries(p.fixed.map((f) => [f.costId, f.budget])),
     savedBalance: lastSavedBalance(data, addMonths(month, -1)).value,
     note: '',
@@ -37,9 +40,11 @@ export function Closing({ month }: { month: string }) {
   const r = realizeMonth(data, sc, month, draft);
   const slices = categoryBreakdown(data, month);
   const set = (patch: Partial<C>) => setDraft({ ...draft, ...patch });
+  const bySource = draft.incomeBySource && Object.keys(draft.incomeBySource).length > 0 ? draft.incomeBySource : null;
+  const setSource = (key: string, v: number | null) => set({ incomeBySource: { ...bySource, [key]: v ?? 0 } });
 
   async function save() {
-    await putClosing({ ...draft, closedAt: new Date().toISOString() });
+    await putClosing({ ...draft, incomeRealized: closingIncome(draft), closedAt: new Date().toISOString() });
     void haptic('success');
     toast(`Fechamento de ${monthLong(month)} salvo.`);
   }
@@ -51,18 +56,48 @@ export function Closing({ month }: { month: string }) {
         <strong>{monthLong(month)}</strong>
         <a className="icon" href={`#/mes/${addMonths(month, 1)}`} aria-label="Próximo mês"><Icon name="chevronRight" /></a>
       </div>
+      <div className="grid2 tight">
+        <a className="btn block with-icon" href={`#/plano/${month}`}><Icon name="coins" size={18} /> Plano do mês</a>
+        <a className="btn block with-icon" href={`#/resumo/${month}`}><Icon name="chart" size={18} /> Resumo</a>
+      </div>
       {existing && <p className="muted small center">Fechado em {new Date(existing.closedAt).toLocaleDateString('pt-BR')}. Edite e salve de novo se precisar.</p>}
 
-      <Card title="Entradas">
-        {p.incomes.map((i) => (
-          <div className="row" key={i.key}><span>{i.label}</span><span className="num">{formatBRL(i.amount)}</span></div>
-        ))}
-        <div className="pr">
-          <span>Previsto <b className="num">{formatBRL(p.totals.income)}</b></span>
-          <Field label="Recebido">
-            <MoneyInput value={draft.incomeRealized} onChange={(v) => set({ incomeRealized: v ?? 0 })} />
-          </Field>
-          <Diff prev={p.totals.income} real={r.totals.income} inverse />
+      <Card title="Entradas" actions={<span className="muted small">recebido por fonte</span>}>
+        {bySource ? (
+          <>
+            {p.incomes.map((i) => (
+              <div className="pr" key={i.key}>
+                <span>
+                  {i.label}
+                  <small className="muted"> previsto {formatBRL(i.amount)}</small>
+                </span>
+                <MoneyInput value={bySource[i.key] ?? 0} onChange={(v) => setSource(i.key, v)} />
+                <Diff prev={i.amount} real={bySource[i.key] ?? 0} inverse />
+              </div>
+            ))}
+            <div className="pr">
+              <span>
+                Outras entradas
+                <small className="muted"> freelas, reembolsos, vendas…</small>
+              </span>
+              <MoneyInput value={bySource.extra ?? 0} onChange={(v) => setSource('extra', v)} />
+              <span />
+            </div>
+          </>
+        ) : (
+          <>
+            {p.incomes.map((i) => (
+              <div className="row" key={i.key}><span>{i.label}</span><span className="num">{formatBRL(i.amount)}</span></div>
+            ))}
+            <Field label="Recebido (total)">
+              <MoneyInput value={draft.incomeRealized} onChange={(v) => set({ incomeRealized: v ?? 0 })} />
+            </Field>
+            <button className="btn small" onClick={() => set({ incomeBySource: Object.fromEntries(p.incomes.map((i) => [i.key, i.amount])) })}>Detalhar por fonte</button>
+          </>
+        )}
+        <div className="row strong">
+          <span>Total recebido <small className="muted">previsto {formatBRL(p.totals.income)}</small></span>
+          <span><b className="num">{formatBRL(r.totals.income)}</b> <Diff prev={p.totals.income} real={r.totals.income} inverse /></span>
         </div>
       </Card>
 

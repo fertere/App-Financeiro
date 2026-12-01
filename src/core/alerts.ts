@@ -1,6 +1,7 @@
 import alertRules from '../rules/alerts.json';
 import { formatBRL, round2 } from './money';
 import { addMonths, monthLabel, monthOf } from './months';
+import { categoryBudgets } from './budget';
 import { activeScenario, projectMonth, sortedClosings, variableSpendByCategory, realizeMonth } from './projection';
 import type { AppData, DateKey, Expense, MonthKey } from './types';
 
@@ -129,6 +130,16 @@ const evaluators: Record<string, (ctx: Ctx) => Hit[]> = {
     }
     return hits;
   },
+
+  // Categoria com orçamento que passou do limite (padrão 80%). Acima de 100% continua avisando.
+  budgetNear: ({ data, month, threshold }) =>
+    categoryBudgets(data, month, threshold ?? 0.8)
+      .filter((b) => b.state !== 'ok')
+      .map((b) => ({
+        key: `${month}-${b.category}`,
+        vars: { name: b.category, pct: Math.round(b.ratio * 100), month: monthLabel(month), spent: formatBRL(b.spent), budget: formatBRL(b.budget) },
+        target: { kind: 'category' as const, category: b.category, month },
+      })),
 
   bigPurchase: ({ data, month }) =>
     data.expenses

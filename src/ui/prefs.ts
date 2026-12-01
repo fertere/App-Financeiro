@@ -1,6 +1,7 @@
-// Preferências de interface (tema, esconder valores). Ficam no localStorage do aparelho, fora do
-// esquema de dados e do backup: são escolhas de tela, não dados financeiros.
+// Preferências deste aparelho (tema, esconder valores, lembretes, bloqueio, backup automático). Ficam no
+// localStorage, fora do esquema de dados e do backup: são escolhas do aparelho, não dados financeiros.
 import { useSyncExternalStore } from 'react';
+import { DEFAULT_REMINDERS, type ReminderPrefs } from '../core/reminders';
 import { applySystemBars } from './platform';
 
 export type ThemePref = 'system' | 'light' | 'dark';
@@ -9,10 +10,16 @@ export interface UiPrefs {
   theme: ThemePref;
   accent: Accent;
   hideValues: boolean;
+  reminders: ReminderPrefs;
+  /** Bloqueio: hash do PIN (nunca o PIN), sal e se usa biometria. null = sem bloqueio. */
+  lock: { pinHash: string; salt: string; length: number; biometric: boolean } | null;
+  autoBackup: boolean;
+  /** Sugestões de assinatura dispensadas (chave de core/subscriptions). */
+  dismissedSubs: string[];
 }
 
 const KEY = 'financas.ui';
-const DEFAULTS: UiPrefs = { theme: 'system', accent: 'teal', hideValues: false };
+const DEFAULTS: UiPrefs = { theme: 'system', accent: 'teal', hideValues: false, reminders: DEFAULT_REMINDERS, lock: null, autoBackup: true, dismissedSubs: [] };
 
 function read(): UiPrefs {
   try {
@@ -84,3 +91,6 @@ export const ACCENTS: [Accent, string][] = [
   ['pink', 'Rosa'],
   ['orange', 'Laranja'],
 ];
+
+/** Leitura fora do React (lembretes, widget, backup). */
+export const getPrefs = (): UiPrefs => current;

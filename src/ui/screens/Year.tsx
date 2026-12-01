@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { monthLabel, monthOf, monthsOfYear, todayKey } from '../../core/months';
 import { projectSavings, projectYear } from '../../core/projection';
 import { saveSettings } from '../../db/actions';
-import { Bars } from '../charts';
+import { Bars, Donut, SavingsLine } from '../charts';
+import { yearCategoryTotals, yearSeries } from '../../core/insights';
+import { sum } from '../../core/money';
 import { Card, Page, useBRL, useData } from '../components';
 import { Icon } from '../icons';
 import { usePrefs } from '../prefs';
@@ -25,6 +27,9 @@ export function Year() {
   const savA = projectSavings(data, A, months);
   const savB = projectSavings(data, B, months);
   const closed = new Set(data.closings.map((c) => c.month));
+  const series = yearSeries(data, year);
+  const anyClosed = series.some((p) => p.realized !== null);
+  const catYear = yearCategoryTotals(data, year);
 
   return (
     <Page title="Ano">
@@ -61,6 +66,32 @@ export function Year() {
           names={[A.name, B.id !== A.id ? B.name : undefined]}
           data={ya.months.map((m, i) => ({ label: monthLabel(m.month).slice(0, 3), a: m.totals.surplus, b: B.id !== A.id ? yb.months[i].totals.surplus : undefined }))}
         />
+      </Card>
+
+      <Card title="Saldo guardado mês a mês" actions={<span className="muted small">{data.scenarios.find((x) => x.id === data.settings.activeScenarioId)?.name}</span>}>
+        <SavingsLine points={series.map((p) => ({ month: p.month, value: p.saved, projected: p.savedProjected }))} />
+        <p className="muted small">Linha cheia: saldo informado nos fechamentos. Tracejada: projeção.</p>
+      </Card>
+
+      <Card title="Sobra realizada × prevista">
+        {anyClosed ? (
+          <Bars
+            names={['Prevista', 'Realizada']}
+            data={series.map((p) => ({ label: monthLabel(p.month).slice(0, 3), a: p.planned, b: p.realized ?? undefined }))}
+          />
+        ) : (
+          <p className="muted small">Aparece quando você fechar o primeiro mês de {year}.</p>
+        )}
+        {anyClosed && (
+          <p className="muted small">
+            Nos meses fechados: previsto {fmt(sum(series.filter((p) => p.realized !== null).map((p) => p.planned)))}, realizado{' '}
+            {fmt(sum(series.filter((p) => p.realized !== null).map((p) => p.realized!)))}.
+          </p>
+        )}
+      </Card>
+
+      <Card title={`Gasto variável em ${year} por categoria`}>
+        {catYear.length ? <Donut slices={catYear} total={sum(catYear.map((c) => c.value))} /> : <p className="muted small">Nenhum gasto lançado em {year}.</p>}
       </Card>
 
       <Card title="Mês a mês">

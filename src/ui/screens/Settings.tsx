@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ALERT_RULES } from '../../core/alerts';
 import { DEFAULT_TAX, uid } from '../../core/defaults';
+import { DEFAULT_CATEGORY_RULES } from '../../core/importer';
 import { todayKey } from '../../core/months';
 import { makeBackup, parseBackup, SCHEMA_VERSION } from '../../core/schema';
 import type { Settings as S, TaxParams } from '../../core/types';
@@ -13,6 +14,7 @@ import { Toggle } from './Profile';
 import { Icon } from '../icons';
 import { ACCENTS, setPrefs, THEME_LABEL, usePrefs } from '../prefs';
 import { circularTransition } from '../fx';
+import { AutoBackupCard, RemindersCard, SecurityCard } from './DeviceSettings';
 
 const pctIn = (v: number) => Math.round(v * 10000) / 100;
 
@@ -24,6 +26,8 @@ export function Settings() {
   const setTax = (patch: Partial<TaxParams>) => set({ tax: { ...s.tax, ...patch } });
   const fileRef = useRef<HTMLInputElement>(null);
   const [newCat, setNewCat] = useState('');
+  const [ruleKw, setRuleKw] = useState('');
+  const [ruleCat, setRuleCat] = useState(s.categories[0] ?? '');
 
   async function downloadBackup() {
     const json = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 2);
@@ -81,6 +85,10 @@ export function Settings() {
         <p className="muted small">Preferências deste aparelho: não entram no backup.</p>
       </Card>
 
+      <SecurityCard />
+      <RemindersCard />
+      <AutoBackupCard />
+
       <Card title="INSS (progressivo)" actions={<button className="btn small" onClick={() => setTax({ inss: structuredClone(DEFAULT_TAX.inss) })}>Padrão {DEFAULT_TAX.year}</button>}>
         {s.tax.inss.map((b, i) => (
           <div className="grid2" key={i}>
@@ -115,6 +123,7 @@ export function Settings() {
       </Card>
 
       <Card title="Categorias e orçamento variável">
+        <p className="muted small">Orçamento mensal de cada categoria. Aparece como barra em Gastos e avisa ao chegar no limite do alerta "Orçamento da categoria".</p>
         {s.categories.map((c) => (
           <div className="inline" key={c}>
             <span className="grow">{c}</span>
@@ -125,6 +134,23 @@ export function Settings() {
         <div className="inline">
           <input className="input" placeholder="Nova categoria" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
           <button className="btn small" onClick={() => { const c = newCat.trim(); if (c && !s.categories.includes(c)) set({ categories: [...s.categories, c] }); setNewCat(''); }}>Adicionar</button>
+        </div>
+      </Card>
+
+      <Card title="Regras de categoria" actions={<span className="muted small">importação e texto</span>}>
+        <p className="muted small">Se a descrição contém a palavra, o gasto vai para a categoria. As suas valem antes das {DEFAULT_CATEGORY_RULES.length} regras padrão.</p>
+        {s.categoryRules.map((r, i) => (
+          <div className="inline" key={`${r.keyword}-${i}`}>
+            <span className="grow">“{r.keyword}” → {r.category}</span>
+            <button className="icon" aria-label={`Remover regra ${r.keyword}`} onClick={() => set({ categoryRules: s.categoryRules.filter((_, j) => j !== i) })}>×</button>
+          </div>
+        ))}
+        <div className="inline">
+          <input className="input" placeholder="Palavra (ex.: smartfit)" value={ruleKw} onChange={(e) => setRuleKw(e.target.value)} />
+          <select className="input narrow" value={ruleCat} onChange={(e) => setRuleCat(e.target.value)} aria-label="Categoria da regra">
+            {s.categories.map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <button className="btn small" onClick={() => { const k = ruleKw.trim().toLowerCase(); if (k) set({ categoryRules: [{ keyword: k, category: ruleCat || s.categories[0] }, ...s.categoryRules] }); setRuleKw(''); }}>Adicionar</button>
         </div>
       </Card>
 
@@ -159,9 +185,16 @@ export function Settings() {
           return (
             <div className="inline" key={r.id}>
               <span className="grow">{r.title}</span>
-              {r.threshold !== undefined && (
-                <MoneyInput value={cfg.threshold ?? r.threshold} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, threshold: v ?? r.threshold } } })} />
-              )}
+              {r.threshold !== undefined &&
+                (r.threshold <= 1 ? (
+                  // Limite em fração (ex.: 0,8): editado em %.
+                  <span className="inline pct-in">
+                    <MoneyInput value={pctIn(cfg.threshold ?? r.threshold)} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, threshold: v == null ? r.threshold : v / 100 } } })} />
+                    <span className="muted">%</span>
+                  </span>
+                ) : (
+                  <MoneyInput value={cfg.threshold ?? r.threshold} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, threshold: v ?? r.threshold } } })} />
+                ))}
               <Toggle checked={cfg.enabled} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, enabled: v } } })} />
             </div>
           );

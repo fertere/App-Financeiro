@@ -10,10 +10,10 @@ export function sampleData(): AppData {
   ];
   const half = { kind: 'half' as const, since: '2027-01' };
   const fixedCosts: FixedCost[] = [
-    { id: 'aluguel', name: 'Aluguel', amount: 1000, split: half },
+    { id: 'aluguel', name: 'Aluguel', amount: 1000, dueDay: 10, split: half },
     { id: 'agua-beber', name: 'Água de beber', amount: 120, split: half },
     { id: 'agua-banho', name: 'Água do banho', amount: 60, split: half },
-    { id: 'energia', name: 'Energia', amount: 200, rangeMin: 100, ceiling: 300, split: half },
+    { id: 'energia', name: 'Energia', amount: 200, dueDay: 20, rangeMin: 100, ceiling: 300, split: half },
     { id: 'gas', name: 'Gás', amount: 50, split: half },
   ];
   const profile = emptyProfile();
@@ -37,7 +37,7 @@ export function sampleData(): AppData {
   profile.toConfirm = ['Mês de pagamento da PLR 2027 (colocado em ago/27 só para projeção).'];
   return {
     profile,
-    settings: defaultSettings('sozinho'),
+    settings: { ...defaultSettings('sozinho'), partnerName: 'Namorada' },
     fixedCosts,
     debts: [
       { id: 'divida', name: 'Dívida parcelada', installment: 450, count: 7, startMonth: '2027-01', dueDay: 10, paid: Array(7).fill(false) },
@@ -45,5 +45,8 @@ export function sampleData(): AppData {
     expenses: [],
     closings: [],
     scenarios,
+    recurringExpenses: [],
+    budgetPlans: [],
+    netWorthItems: [],
   };
 }
