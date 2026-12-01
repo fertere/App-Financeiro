@@ -1,6 +1,7 @@
 import { round2, sum } from './money';
 import { addMonths, inRange, monthDiff, monthOf, monthsOfYear, parseMonth } from './months';
 import { plrNet, salaryPaidIn, thirteenth } from './payroll';
+import { myShare } from './shared';
 import type { AppData, Closing, Debt, FixedCost, MonthKey, Scenario } from './types';
 
 export type IncomeKind = 'salary' | '13th' | 'plr' | 'recurring' | 'eventual';
@@ -175,14 +176,14 @@ export function variableSpendByCategory(data: AppData, month: MonthKey): Record<
   const out: Record<string, number> = {};
   for (const e of data.expenses) {
     if (monthOf(e.date) !== month) continue;
-    out[e.category] = round2((out[e.category] ?? 0) + e.amount);
+    out[e.category] = round2((out[e.category] ?? 0) + myShare(e));
   }
   return out;
 }
 
 export function realizeMonth(data: AppData, scenario: Scenario, month: MonthKey, closing?: Closing): MonthRealized {
   const p = projectMonth(data, scenario, month);
-  const income = round2(closing?.incomeRealized ?? p.totals.income);
+  const income = round2(closing ? closingIncome(closing) : p.totals.income);
   const fixed = p.fixed.map((f) => {
     const total = round2(closing?.fixedRealized[f.costId] ?? f.budget);
     return { costId: f.costId, name: f.name, total, mine: round2(total * f.share), budget: f.budget };
@@ -200,6 +201,12 @@ export function realizeMonth(data: AppData, scenario: Scenario, month: MonthKey,
     variableByCategory,
     totals: { income, fixed: fixedT, debts: debtsPaid, variable, out, surplus: round2(income - out) },
   };
+}
+
+/** Total recebido num fechamento: soma por fonte quando informada; senão, o total digitado (v1). */
+export function closingIncome(c: Pick<Closing, 'incomeRealized' | 'incomeBySource'>): number {
+  const by = c.incomeBySource;
+  return by && Object.keys(by).length > 0 ? sum(Object.values(by)) : round2(c.incomeRealized);
 }
 
 export function activeScenario(data: AppData): Scenario {

@@ -117,6 +117,8 @@ export interface FixedCost {
   split: SplitRule;
   startMonth?: MonthKey | null;
   endMonth?: MonthKey | null;
+  /** Dia de vencimento (1–31), para o calendário e os lembretes. null = sem data. */
+  dueDay?: number | null;
 }
 
 export interface Debt {
@@ -131,19 +133,55 @@ export interface Debt {
   paid: boolean[];
 }
 
+/** Gasto pago por um e dividido com outra pessoa (acerto de contas). */
+export interface SharedSplit {
+  /** Quem pagou: o usuário ou a pessoa com quem divide. */
+  paidBy: 'me' | 'partner';
+  /** Parte do usuário, em % (50 = metade). */
+  myPct: number;
+  /** true = já acertado (não entra no saldo do acerto). */
+  settled?: boolean;
+}
+
 export interface Expense {
   id: string;
   date: DateKey;
+  /** Valor total pago. Se compartilhado, a parte do usuário é amount × myPct (ver core/shared.ts). */
   amount: number;
   category: string;
   note?: string;
+  tags?: string[];
+  shared?: SharedSplit | null;
+  /** Gerado por um gasto recorrente. */
+  recurringId?: string | null;
+  /** Momento da inclusão (ISO), para ordenar lançamentos do mesmo dia. */
+  createdAt?: string;
+  /** Identificador externo (ex.: FITID do OFX) para não importar duas vezes. */
+  externalId?: string | null;
+}
+
+/** Gasto que se repete todo mês (academia, assinatura): o app lança sozinho no dia. */
+export interface RecurringExpense {
+  id: string;
+  amount: number;
+  category: string;
+  note?: string;
+  tags?: string[];
+  /** Dia do mês (1–31; em meses curtos cai no último dia). */
+  day: number;
+  startMonth: MonthKey;
+  endMonth?: MonthKey | null;
+  /** Último mês já lançado (null = nenhum). Apagar um lançamento gerado não faz ele voltar. */
+  generatedThrough: MonthKey | null;
 }
 
 /** Fechamento de um mês: o realizado informado pelo usuário. */
 export interface Closing {
   month: MonthKey;
-  /** Entradas realmente recebidas no caixa. */
+  /** Entradas realmente recebidas no caixa (= soma de incomeBySource quando preenchido). */
   incomeRealized: number;
+  /** Recebido por fonte (chave da linha de entrada prevista, ex.: 'salary', 'rec-youtube', ou 'extra-…'). */
+  incomeBySource?: Record<string, number>;
   /** Realizado por custo fixo (id → valor total pago, antes da divisão). */
   fixedRealized: Record<string, number>;
   /** Saldo guardado informado no fim do mês. */
@@ -176,6 +214,15 @@ export interface Settings {
   initialSavedBalance: number;
   /** Parâmetros dos alertas (ids de /rules/alerts.json). */
   alerts: Record<string, { enabled: boolean; threshold?: number }>;
+  /** Nome de quem divide gastos com o usuário (acerto de contas). Vazio = "outra pessoa". */
+  partnerName: string;
+  /** Regras do usuário para categorizar importação: palavra-chave → categoria (somam-se a /rules). */
+  categoryRules: CategoryRule[];
+}
+
+export interface CategoryRule {
+  keyword: string;
+  category: string;
 }
 
 export interface AppData {
@@ -186,4 +233,5 @@ export interface AppData {
   expenses: Expense[];
   closings: Closing[];
   scenarios: Scenario[];
+  recurringExpenses: RecurringExpense[];
 }

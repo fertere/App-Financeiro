@@ -25,6 +25,8 @@ export function defaultSettings(activeScenarioId: string): Settings {
     activeScenarioId,
     initialSavedBalance: 0,
     alerts: defaultAlertSettings(),
+    partnerName: '',
+    categoryRules: [],
   };
 }
 
@@ -66,5 +68,6 @@ export function emptyData(): AppData {
     expenses: [],
     closings: [],
     scenarios,
+    recurringExpenses: [],
   };
 }

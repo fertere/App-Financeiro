@@ -8,12 +8,33 @@ import type { AppData } from './types';
  *  3. ganha um teste em schema.test.ts.
  * As mesmas migrações rodam ao restaurar um backup antigo e ao abrir o banco local.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
+type Obj = Record<string, unknown>;
+
+/**
+ * v1 → v2, por entidade (reaproveitado pelo upgrade do banco local em db/db.ts).
+ * Gasto: ganha createdAt (meio-dia da data, para manter a ordem por data), tags e shared vazios.
+ * Custo fixo: dueDay null. Configurações: partnerName e categoryRules.
+ */
+export const V2 = {
+  expense: (e: Obj): Obj => ({ tags: [], shared: null, recurringId: null, externalId: null, createdAt: `${String(e.date)}T12:00:00.000Z`, ...e }),
+  fixedCost: (c: Obj): Obj => ({ dueDay: null, ...c }),
+  settings: (s: Obj): Obj => ({ partnerName: '', categoryRules: [], ...s }),
+};
+
 /** MIGRATIONS[n] leva da versão n para n+1. */
-export const MIGRATIONS: Record<number, Migration> = {};
+export const MIGRATIONS: Record<number, Migration> = {
+  1: (d) => ({
+    ...d,
+    expenses: ((d.expenses as Obj[] | undefined) ?? []).map(V2.expense),
+    fixedCosts: ((d.fixedCosts as Obj[] | undefined) ?? []).map(V2.fixedCost),
+    settings: d.settings ? V2.settings(d.settings as Obj) : d.settings,
+    recurringExpenses: [],
+  }),
+};
 
 export interface Backup {
   app: 'app-financeiro';
@@ -48,10 +69,12 @@ function normalize(d: AppData): AppData {
   d.settings.tax = { ...structuredClone(DEFAULT_TAX), ...d.settings.tax };
   d.settings.alerts = { ...defaultAlertSettings(), ...d.settings.alerts };
   d.settings.variableBudgets ??= {};
+  d.settings.partnerName ??= '';
+  d.settings.categoryRules ??= [];
   d.profile.toConfirm ??= [];
   d.profile.decisions ??= [];
   d.profile.benefits ??= [];
-  for (const k of ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios'] as const) d[k] ??= [];
+  for (const k of ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses'] as const) d[k] ??= [];
   return d;
 }
 

@@ -1,12 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AppData, Closing, Debt, Expense, FixedCost, Profile, Scenario, Settings } from '../core/types';
-import { SCHEMA_VERSION } from '../core/schema';
+import type { AppData, Closing, Debt, Expense, FixedCost, Profile, RecurringExpense, Scenario, Settings } from '../core/types';
+import { V2 } from '../core/schema';
 
 /**
  * Banco local (IndexedDB) via Dexie. Cada coleção é uma tabela; perfil e configurações são
  * documentos únicos (id 'main').
  * Mudou o formato? Crie `this.version(N+1).stores(...).upgrade(tx => ...)` aqui, reaproveitando
- * a mesma migração de core/schema.ts, e incremente SCHEMA_VERSION.
+ * a mesma migração de core/schema.ts, e incremente SCHEMA_VERSION. A versão do Dexie = SCHEMA_VERSION.
  */
 class FinanceDB extends Dexie {
   profile!: EntityTable<Profile, 'id'>;
@@ -16,10 +16,11 @@ class FinanceDB extends Dexie {
   expenses!: EntityTable<Expense, 'id'>;
   closings!: EntityTable<Closing, 'month'>;
   scenarios!: EntityTable<Scenario, 'id'>;
+  recurringExpenses!: EntityTable<RecurringExpense, 'id'>;
 
   constructor() {
     super('app-financeiro');
-    this.version(SCHEMA_VERSION).stores({
+    this.version(1).stores({
       profile: 'id',
       settings: 'id',
       fixedCosts: 'id',
@@ -28,15 +29,23 @@ class FinanceDB extends Dexie {
       closings: 'month',
       scenarios: 'id',
     });
+    // v2: gastos recorrentes; campos novos em gastos, custos fixos e configurações (core/schema.ts → V2).
+    this.version(2)
+      .stores({ recurringExpenses: 'id', expenses: 'id, date, category, externalId' })
+      .upgrade(async (tx) => {
+        await tx.table('expenses').toCollection().modify((e: Record<string, unknown>) => void Object.assign(e, V2.expense(e)));
+        await tx.table('fixedCosts').toCollection().modify((c: Record<string, unknown>) => void Object.assign(c, V2.fixedCost(c)));
+        await tx.table('settings').toCollection().modify((x: Record<string, unknown>) => void Object.assign(x, V2.settings(x)));
+      });
   }
 }
 
 export const db = new FinanceDB();
 
-const COLLECTIONS = ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios'] as const;
+const COLLECTIONS = ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses'] as const;
 
 export async function loadAll(): Promise<AppData | null> {
-  const [profile, settings, fixedCosts, debts, expenses, closings, scenarios] = await Promise.all([
+  const [profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses] = await Promise.all([
     db.profile.get('main'),
     db.settings.get('main'),
     db.fixedCosts.toArray(),
@@ -44,9 +53,10 @@ export async function loadAll(): Promise<AppData | null> {
     db.expenses.orderBy('date').reverse().toArray(),
     db.closings.toArray(),
     db.scenarios.toArray(),
+    db.recurringExpenses.toArray(),
   ]);
   if (!profile || !settings) return null;
-  return { profile, settings, fixedCosts, debts, expenses, closings, scenarios };
+  return { profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses };
 }
 
 /** Substitui tudo de forma atômica (restaurar backup, carregar exemplo). */
