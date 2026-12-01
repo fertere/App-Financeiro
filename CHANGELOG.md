@@ -2,6 +2,26 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.4.0] — 2026-12-01
+### Adicionado
+- **Busca e filtro** em Gastos: texto (nota, categoria, #tag, sem diferenciar acento), categorias, tags, faixa de valor, período e "só divididos". Com filtro ativo, procura em todos os meses e mostra quantidade e total.
+- **Orçamento por categoria** com barra de progresso (Gastos) e novo alerta **"Orçamento da categoria"** ao chegar em 80% (limite editável em Configurações → Alertas). A regra é uma entrada nova em `rules/alerts.json`.
+- **Lançamento mais rápido**: atalhos com os valores/categorias que você mais repete (90 dias), categorias ordenadas pelo uso, e opções "Dividido", "Todo mês" e "Tags" na mesma folha.
+- **Gastos recorrentes**: marque "Todo mês" e o app lança sozinho no dia (meses curtos caem no último dia). Lista e botão de parar em Gastos → Recorrentes. Apagar um lançamento gerado não faz ele voltar.
+- **Gasto compartilhado e acerto de contas**: quem pagou e a sua parte (50/40/60%/tudo do outro). Na sobra entra só a sua parte. Tela "Acerto de contas" (Início e Mais) com quem deve a quem e "Marcar tudo como acertado".
+- **Tags** nos lançamentos (`#viagem`, `#casa`…), além da categoria.
+- **Entradas por fonte** no fechamento (salário, YouTube, 13º, PLR, outras entradas); o total recebido é a soma. Fechamentos antigos continuam com o total e ganham "Detalhar por fonte".
+- **Ano com gráficos**: saldo guardado mês a mês (informado × projetado), sobra realizada × prevista nos meses fechados e gasto do ano por categoria.
+- **Calendário** do mês com vencimentos de custos fixos (novo campo "Vence dia"), parcelas (com "Pagar") e recorrentes.
+- **"Pode gastar hoje"** no Início: o que resta do orçamento de variáveis ÷ dias restantes (sem orçamento: o que sobra depois de fixos e dívidas).
+- **Privacidade**: tocar no valor grande do Início esconde/mostra os valores; o Fechamento passou a respeitar "esconder valores".
+- Exportação para o Claude: seções de recorrentes, orçamento por categoria, divididos em aberto e entradas por fonte.
+- `core/`: `shared.ts`, `recurring.ts`, `search.ts`, `budget.ts`, `calendar.ts` e novas funções em `insights.ts`, todos com teste.
+### Alterado
+- **Esquema de dados v1 → v2, com migração automática** (no banco do aparelho e ao restaurar backup antigo): gasto ganha `createdAt`, `tags`, `shared`, `recurringId`, `externalId`; custo fixo ganha `dueDay`; fechamento ganha `incomeBySource`; configurações ganham `partnerName` e `categoryRules`; tabela nova `recurringExpenses`. Backup gerado na v1.4 não abre em versões anteriores.
+- Gasto variável da sobra passa a contar só a parte do usuário nos gastos divididos.
+- Atalho "Ver ano" do Início virou "Calendário" (o Ano continua na barra).
+
 ## [1.3.0] — 2026-12-01
 ### Adicionado
 - **Barra inferior flutuante** com 4 abas de mesmo espaço (Início · Mês · Ano · Mais) e uma pílula que desliza até a aba ativa. Vibração leve ao trocar de aba.

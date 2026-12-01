@@ -1,11 +1,15 @@
 import { useState, type ReactNode } from 'react';
+import { categoryBudgets } from '../../core/budget';
 import { categoryBreakdown } from '../../core/insights';
 import { sum } from '../../core/money';
-import { addMonths, monthLong } from '../../core/months';
+import { addMonths, monthLong, monthOf, todayKey } from '../../core/months';
+import { recurringMonthlyTotal } from '../../core/recurring';
+import { allTags, filterExpenses, isEmptyFilter, type ExpenseFilter } from '../../core/search';
+import { myShare } from '../../core/shared';
 import type { Expense } from '../../core/types';
-import { deleteExpense, putExpense } from '../../db/actions';
+import { deleteExpense, deleteRecurring, putExpense, putRecurring } from '../../db/actions';
 import { Donut } from '../charts';
-import { Card, Page, Row, Money, toast, useBRL, useData } from '../components';
+import { Card, MoneyInput, Page, Progress, toast, useBRL, useData } from '../components';
 import { Icon } from '../icons';
 import { openQuickAdd } from '../QuickAdd';
 import { useSwipeLeft } from '../fx';
@@ -21,15 +25,26 @@ export function Expenses({ month: initial }: { month: string }) {
   const data = useData();
   const fmt = useBRL();
   const [month, setMonth] = useState(initial);
+  const [f, setF] = useState<ExpenseFilter>({});
+  const [showFilters, setShowFilters] = useState(false);
+  const searching = !isEmptyFilter(f);
+  const patch = (p: Partial<ExpenseFilter>) => setF({ ...f, ...p });
+  const toggleIn = (k: 'categories' | 'tags', v: string) => {
+    const cur = f[k] ?? [];
+    patch({ [k]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] });
+  };
 
-  const list = data.expenses.filter((e) => e.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date));
+  // Com busca/filtro ativo, procura em todos os meses; sem, mostra o mês escolhido.
+  const list = searching ? filterExpenses(data.expenses, f) : filterExpenses(data.expenses, { from: `${month}-01`, to: `${month}-31` });
   const byDay = new Map<string, Expense[]>();
   for (const e of list) byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
   const slices = categoryBreakdown(data, month);
-  const total = sum(list.map((e) => e.amount));
-  const over = data.settings.categories
-    .map((c) => ({ c, v: sum(list.filter((e) => e.category === c).map((e) => e.amount)), b: data.settings.variableBudgets[c] ?? 0 }))
-    .filter((x) => x.b > 0);
+  const total = sum(list.map(myShare));
+  const near = data.settings.alerts['budget-near']?.threshold ?? 0.8;
+  const budgets = categoryBudgets(data, month, near);
+  const tags = allTags(data.expenses);
+  const recurring = data.recurringExpenses;
+  const cats = [...new Set([...data.settings.categories, ...data.expenses.map((e) => e.category)])];
 
   async function remove(e: Expense) {
     void haptic();
@@ -39,31 +54,121 @@ export function Expenses({ month: initial }: { month: string }) {
 
   return (
     <Page title="Gastos variáveis" back="#/">
-      <div className="month-nav">
-        <button className="icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mês anterior"><Icon name="chevronLeft" /></button>
-        <strong>{monthLong(month)}</strong>
-        <button className="icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Próximo mês"><Icon name="chevronRight" /></button>
+      <div className="search">
+        <Icon name="search" size={18} />
+        <input
+          className="input"
+          type="search"
+          placeholder="Buscar por nota, categoria ou #tag"
+          value={f.text ?? ''}
+          onChange={(e) => patch({ text: e.target.value })}
+          aria-label="Buscar lançamentos"
+        />
+        <button className={`icon ${showFilters || (searching && !f.text) ? 'on' : ''}`} aria-label="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>
+          <Icon name="filter" size={18} />
+        </button>
       </div>
 
-      <button className="btn primary block with-icon" onClick={openQuickAdd}>
-        <Icon name="plus" size={20} /> Lançar gasto
-      </button>
-
-      <Card title="Por categoria">
-        {slices.length === 0 ? <p className="muted">Nada lançado neste mês.</p> : <Donut slices={slices} total={total} />}
-      </Card>
-
-      {over.length > 0 && (
-        <Card title="Orçado por categoria">
-          {over.map((x) => (
-            <Row
-              key={x.c}
-              label={x.c}
-              sub={`orçado ${fmt(x.b)}`}
-              value={<span className={x.v > x.b ? 'neg' : ''}><Money v={x.v} /></span>}
-            />
-          ))}
+      {showFilters && (
+        <Card className="filters">
+          <div className="field-label">Categorias</div>
+          <div className="chips">
+            {cats.map((c) => (
+              <button key={c} className={`chip small ${f.categories?.includes(c) ? 'on' : ''}`} onClick={() => toggleIn('categories', c)}>{c}</button>
+            ))}
+          </div>
+          {tags.length > 0 && (
+            <>
+              <div className="field-label">Tags</div>
+              <div className="chips">
+                {tags.map((t) => (
+                  <button key={t} className={`chip small ${f.tags?.includes(t) ? 'on' : ''}`} onClick={() => toggleIn('tags', t)}>#{t}</button>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="grid2">
+            <label className="field"><span className="field-label">Valor de</span><MoneyInput value={f.min ?? null} placeholder="mín." onChange={(v) => patch({ min: v })} /></label>
+            <label className="field"><span className="field-label">até</span><MoneyInput value={f.max ?? null} placeholder="máx." onChange={(v) => patch({ max: v })} /></label>
+            <label className="field"><span className="field-label">De</span><input className="input" type="date" value={f.from ?? ''} onChange={(e) => patch({ from: e.target.value || null })} /></label>
+            <label className="field"><span className="field-label">Até</span><input className="input" type="date" value={f.to ?? ''} onChange={(e) => patch({ to: e.target.value || null })} /></label>
+          </div>
+          <div className="chips">
+            <button className={`chip small ${f.sharedOnly ? 'on' : ''}`} onClick={() => patch({ sharedOnly: !f.sharedOnly })}><Icon name="users" size={14} /> Só divididos</button>
+            {searching && <button className="chip small" onClick={() => setF({})}>Limpar filtros</button>}
+          </div>
         </Card>
+      )}
+
+      {searching ? (
+        <div className="result-head">
+          <span>{list.length} {list.length === 1 ? 'lançamento' : 'lançamentos'}</span>
+          <b className="num">{fmt(total)}</b>
+        </div>
+      ) : (
+        <>
+          <div className="month-nav">
+            <button className="icon" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mês anterior"><Icon name="chevronLeft" /></button>
+            <strong>{monthLong(month)}</strong>
+            <button className="icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Próximo mês"><Icon name="chevronRight" /></button>
+          </div>
+
+          <button className="btn primary block with-icon" onClick={openQuickAdd}>
+            <Icon name="plus" size={20} /> Lançar gasto
+          </button>
+
+          {budgets.length > 0 && (
+            <Card title="Orçamento por categoria" actions={<a className="link small" href="#/config">Editar</a>}>
+              <ul className="budgets">
+                {budgets.map((b) => (
+                  <li key={b.category}>
+                    <div className="budget-head">
+                      <span>{b.category}</span>
+                      <span className={`num small ${b.state === 'over' ? 'neg' : ''}`}>
+                        {fmt(b.spent)} <span className="muted">de {fmt(b.budget)}</span>
+                      </span>
+                    </div>
+                    <Progress ratio={b.ratio} near={near} label={`${b.category}: gasto em relação ao orçado`} />
+                    <small className={b.state === 'ok' ? 'muted' : b.state === 'near' ? 'warn' : 'neg'}>
+                      {b.left >= 0 ? `Restam ${fmt(b.left)}` : `Passou ${fmt(-b.left)}`} · {Math.round(b.ratio * 100)}%
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          <Card title="Por categoria">
+            {slices.length === 0 ? <p className="muted">Nada lançado neste mês.</p> : <Donut slices={slices} total={total} />}
+          </Card>
+
+          {recurring.length > 0 && (
+            <Card title="Recorrentes" actions={<span className="muted small">{fmt(recurringMonthlyTotal(recurring, monthOf(todayKey())))}/mês</span>}>
+              <ul className="tx">
+                {recurring.map((r) => (
+                  <li key={r.id}>
+                    <span className="avatar"><Icon name="repeat" size={18} /></span>
+                    <div className="grow">
+                      <b>{r.note || r.category}</b>
+                      <small className="muted">{r.category} · todo dia {r.day}{r.endMonth ? ` até ${r.endMonth.split('-').reverse().join('/')}` : ''}</small>
+                    </div>
+                    <span className="num">{fmt(r.amount)}</span>
+                    <button
+                      className="icon"
+                      aria-label={`Parar ${r.note || r.category}`}
+                      onClick={async () => {
+                        await deleteRecurring(r.id);
+                        toast('Não vai mais lançar sozinho. Os lançamentos antigos ficam.', () => void putRecurring(r));
+                      }}
+                    >
+                      <Icon name="x" size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </>
       )}
 
       {[...byDay].map(([day, items]) => (
@@ -79,7 +184,12 @@ export function Expenses({ month: initial }: { month: string }) {
                   <span className="avatar">{e.category.slice(0, 1)}</span>
                   <div className="grow">
                     <b>{e.note || e.category}</b>
-                    <small className="muted">{e.category}</small>
+                    <small className="muted">
+                      {e.category}
+                      {e.recurringId && ' · recorrente'}
+                      {e.shared && ` · dividido, sua parte ${fmt(myShare(e))}`}
+                      {e.tags?.length ? ' · ' + e.tags.map((t) => '#' + t).join(' ') : ''}
+                    </small>
                   </div>
                   <span className="num">−{fmt(e.amount)}</span>
                   <button className="icon" aria-label="Apagar" onClick={() => remove(e)}>
@@ -91,6 +201,7 @@ export function Expenses({ month: initial }: { month: string }) {
           </Card>
         </section>
       ))}
+      {searching && list.length === 0 && <p className="muted center">Nada encontrado.</p>}
       {list.length > 0 && <p className="muted small center swipe-hint">Dica: arraste um lançamento para a esquerda para apagar.</p>}
     </Page>
   );

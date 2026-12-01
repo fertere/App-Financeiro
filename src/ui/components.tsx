@@ -174,9 +174,9 @@ export function Page(props: { title: string; children: ReactNode; back?: boolean
   );
 }
 
-/** Barra de progresso; muda de cor perto (≥ 85%) e acima do limite. */
-export function Progress({ ratio, label }: { ratio: number; label: string }) {
-  const state = ratio > 1 ? 'over' : ratio >= 0.85 ? 'near' : 'ok';
+/** Barra de progresso; muda de cor perto (≥ `near`, padrão 85%) e acima do limite. */
+export function Progress({ ratio, label, near = 0.85 }: { ratio: number; label: string; near?: number }) {
+  const state = ratio > 1 ? 'over' : ratio >= near ? 'near' : 'ok';
   return (
     <div className={`progress ${state}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}>
       <span style={{ width: `${Math.min(1, ratio) * 100}%` }} />

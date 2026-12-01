@@ -128,7 +128,7 @@ export function Bars({ data, names }: { data: BarDatum[]; names: [string, string
               {two ? (
                 <>
                   {bar(d.a, cx - bw - 1, 'var(--series-1)')}
-                  {bar(d.b ?? 0, cx + 1, 'var(--series-2)')}
+                  {d.b !== undefined && bar(d.b, cx + 1, 'var(--series-2)')}
                 </>
               ) : (
                 bar(d.a, cx - bw / 2, 'var(--series-1)')

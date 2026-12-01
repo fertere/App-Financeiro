@@ -115,6 +115,7 @@ export function Settings() {
       </Card>
 
       <Card title="Categorias e orçamento variável">
+        <p className="muted small">Orçamento mensal de cada categoria. Aparece como barra em Gastos e avisa ao chegar no limite do alerta "Orçamento da categoria".</p>
         {s.categories.map((c) => (
           <div className="inline" key={c}>
             <span className="grow">{c}</span>
@@ -159,9 +160,16 @@ export function Settings() {
           return (
             <div className="inline" key={r.id}>
               <span className="grow">{r.title}</span>
-              {r.threshold !== undefined && (
-                <MoneyInput value={cfg.threshold ?? r.threshold} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, threshold: v ?? r.threshold } } })} />
-              )}
+              {r.threshold !== undefined &&
+                (r.threshold <= 1 ? (
+                  // Limite em fração (ex.: 0,8): editado em %.
+                  <span className="inline pct-in">
+                    <MoneyInput value={pctIn(cfg.threshold ?? r.threshold)} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, threshold: v == null ? r.threshold : v / 100 } } })} />
+                    <span className="muted">%</span>
+                  </span>
+                ) : (
+                  <MoneyInput value={cfg.threshold ?? r.threshold} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, threshold: v ?? r.threshold } } })} />
+                ))}
               <Toggle checked={cfg.enabled} onChange={(v) => set({ alerts: { ...s.alerts, [r.id]: { ...cfg, enabled: v } } })} />
             </div>
           );

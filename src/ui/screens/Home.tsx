@@ -1,5 +1,6 @@
 import { evaluateAlerts } from '../../core/alerts';
-import { recentExpenses, savingsSeries, upcomingInstallments, variableProgress } from '../../core/insights';
+import { dailyAllowance, recentExpenses, savingsSeries, upcomingInstallments, variableProgress } from '../../core/insights';
+import { settlement } from '../../core/shared';
 import { monthLabel, monthLong, monthOf, todayKey } from '../../core/months';
 import { activeScenario, lastSavedBalance, projectMonth } from '../../core/projection';
 import { SavingsLine } from '../charts';
@@ -32,6 +33,10 @@ export function Home() {
   const [yy, mm, dd] = today.split('-').map(Number);
   const daysInMonth = new Date(yy, mm, 0).getDate();
   const daysLeft = daysInMonth - dd;
+  const allow = dailyAllowance(data, today);
+  const settle = settlement(data.expenses);
+  const partner = data.settings.partnerName.trim() || 'Outra pessoa';
+  const togglePrivacy = () => setPrefs({ hideValues: !prefs.hideValues });
 
   return (
     <Page
@@ -55,9 +60,9 @@ export function Home() {
           <span>Sobra prevista em {monthLong(month)}</span>
           <span className="pill">{sc.name}</span>
         </div>
-        <div className="hero-big">
+        <button className="hero-big" onClick={togglePrivacy} aria-label={prefs.hideValues ? 'Mostrar valores' : 'Esconder valores'} title="Toque para esconder/mostrar valores">
           <Money v={p.totals.surplus} animate />
-        </div>
+        </button>
         <div className="hero-stats">
           <div>
             <span className="hero-ico in"><Icon name="arrowIn" size={16} /></span>
@@ -74,6 +79,13 @@ export function Home() {
             </div>
           </div>
         </div>
+        <div className="hero-allow">
+          <Icon name="coins" size={16} />
+          <span>
+            Pode gastar hoje <b className="num">{fmt(allow.perDay)}</b>
+            <small> {allow.basis === 'budget' ? `· ${fmt(allow.remaining)} no orçamento do mês` : '· sem orçamento: usar tudo zera a sobra'}</small>
+          </span>
+        </div>
         <div className="hero-month" aria-label={`Dia ${dd} de ${daysInMonth}`}>
           <span className="hero-month-bar"><i style={{ width: `${(dd / daysInMonth) * 100}%` }} /></span>
           <small>{daysLeft === 0 ? 'Último dia do mês' : `${daysLeft} ${daysLeft === 1 ? 'dia restante' : 'dias restantes'}`}</small>
@@ -88,8 +100,8 @@ export function Home() {
         <button onClick={share}>
           <span><Icon name="send" /></span>Enviar pro Claude
         </button>
-        <a href="#/ano">
-          <span><Icon name="chart" /></span>Ver ano
+        <a href={`#/agenda/${month}`}>
+          <span><Icon name="calendar" /></span>Calendário
         </a>
       </nav>
 
@@ -118,6 +130,18 @@ export function Home() {
           <p className="muted small empty-hint">Nenhum gasto lançado ainda. Toque no + para lançar.</p>
         )}
       </Card>
+
+      {settle.open.length > 0 && (
+        <a className="card settle-card" href="#/acerto">
+          <span className="avatar"><Icon name="users" size={18} /></span>
+          <span className="grow">
+            <b>{settle.net === 0 ? 'Divididos em dia' : settle.net > 0 ? `${partner} te deve` : `Você deve a ${partner}`}</b>
+            <small className="muted">{settle.open.length} gasto(s) dividido(s) em aberto</small>
+          </span>
+          <b className={`num ${settle.net < 0 ? 'neg' : 'pos'}`}>{fmt(Math.abs(settle.net))}</b>
+          <Icon name="chevronRight" size={18} className="muted" />
+        </a>
+      )}
 
       <Card
         title="Saldo guardado"

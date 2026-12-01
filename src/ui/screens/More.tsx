@@ -4,6 +4,8 @@ import { ShareButton } from './Share';
 
 const LINKS: [string, string, string, IconName][] = [
   ['#/gastos', 'Gastos variáveis', 'Histórico de lançamentos por mês', 'receipt'],
+  ['#/agenda', 'Calendário', 'Vencimentos de fixos, parcelas e recorrentes', 'calendar'],
+  ['#/acerto', 'Acerto de contas', 'Gastos divididos: quem deve a quem', 'users'],
   ['#/perfil', 'Perfil e renda', 'Salário, descontos, rendas extras e eventuais', 'user'],
   ['#/fixos', 'Custos fixos', 'Valores, tetos e divisão', 'repeat'],
   ['#/dividas', 'Dívidas parceladas', 'Parcelas e pagamentos', 'card'],

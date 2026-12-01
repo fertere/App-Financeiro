@@ -368,3 +368,60 @@ textarea.input { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
 }
+
+/* ---------- v1.4 ---------- */
+.warn { color: var(--warn); }
+.icon.on { color: var(--accent-strong); background: var(--accent-soft); }
+.chip.small { font-size: .8rem; padding: 6px 11px; }
+.chip .ico { vertical-align: -3px; }
+
+/* Busca e filtros (Gastos) */
+.search { display: flex; align-items: center; gap: 6px; background: var(--card); border-radius: 14px; padding: 0 4px 0 12px; box-shadow: var(--shadow); margin-bottom: 12px; color: var(--muted); }
+.search .input { border: 0; background: none; box-shadow: none; padding-left: 4px; }
+.search .input:focus { outline: none; }
+.filters .chips { margin: 6px 0 12px; }
+.filters .grid2 { margin-bottom: 4px; }
+.result-head { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 4px 10px; color: var(--muted); }
+.result-head b { color: var(--text); font-size: 1.15rem; }
+
+/* Orçamento por categoria */
+.budgets { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.budget-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-weight: 550; }
+.budgets small { display: block; margin-top: 4px; font-size: .78rem; }
+
+/* Lançamento rápido: recentes e opções */
+.picks { margin-top: 0; }
+.chip.pick { background: var(--accent-soft); border-color: transparent; color: var(--accent-strong); }
+.chip.pick b { font-weight: 700; margin-right: 2px; }
+.opts { margin: 4px 0 8px; }
+.opt-panel { margin: 0 0 10px; }
+.opt-panel .chips { margin: 8px 0 4px; }
+.opt-panel .segmented { grid-template-columns: 1fr 1fr; }
+
+/* Início: valor que esconde ao toque, "pode gastar hoje", acerto */
+button.hero-big { display: block; background: none; border: 0; color: inherit; font: inherit; font-size: 2.4rem; font-weight: 750; padding: 0; cursor: pointer; text-align: left; }
+.hero-allow { display: flex; align-items: center; gap: 8px; font-size: .86rem; background: rgb(255 255 255 / .14); border-radius: 12px; padding: 8px 10px; margin-top: 12px; }
+.hero-allow b { font-size: 1rem; }
+.hero-allow small { opacity: .85; }
+.hero.compact .hero-big { margin-bottom: 10px; }
+.settle-card { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+.settle-card .grow { min-width: 0; display: flex; flex-direction: column; }
+.settle-card small { font-size: .8rem; }
+
+/* Calendário */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-wd { text-align: center; font-size: .72rem; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+.cal-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding: 6px 0 4px; border: 0; border-radius: 12px; background: var(--card-2); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; transition: background-color .15s, transform .12s; }
+.cal-day:active { transform: scale(.95); }
+.cal-day.empty { background: none; cursor: default; }
+.cal-day.today { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 700; }
+.cal-day.on { background: var(--accent); color: var(--on-accent); }
+.cal-day.late:not(.on) { background: var(--danger-bg); color: var(--danger); }
+.cal-dots { display: flex; gap: 3px; }
+.cal-sum { font-size: .62rem; opacity: .8; font-style: normal; }
+.dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--series-1); }
+.dot.installment { background: var(--series-2); }
+.dot.recurring { background: var(--series-3); }
+.dot.done { opacity: .35; }
+.cal-legend { margin-top: 12px; }
+.cal-legend .dot { width: 8px; height: 8px; margin-right: 4px; }

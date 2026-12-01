@@ -2,7 +2,9 @@ import { evaluateAlerts } from './alerts';
 import { formatBRL, round2 } from './money';
 import { monthLabel, monthOf, parseMonth } from './months';
 import { payslip, thirteenth } from './payroll';
-import { activeScenario, fixedBudget, lastSavedBalance, projectYear, realizeMonth, sortedClosings } from './projection';
+import { categoryBudgets } from './budget';
+import { activeScenario, fixedBudget, lastSavedBalance, projectMonth, projectYear, realizeMonth, sortedClosings } from './projection';
+import { settlement } from './shared';
 import type { AppData, DateKey, SplitRule } from './types';
 
 /**
@@ -77,6 +79,28 @@ export function buildStateMarkdown(data: AppData, today: DateKey): string {
   }
   L.push('');
 
+  if (data.recurringExpenses.length) {
+    L.push('## Gastos recorrentes');
+    for (const r of data.recurringExpenses)
+      L.push(`- ${r.note || r.category} (${r.category}): ${formatBRL(r.amount)} todo dia ${r.day}${r.endMonth ? ` até ${monthLabel(r.endMonth)}` : ''}.`);
+    L.push('');
+  }
+
+  const budgets = categoryBudgets(data, month);
+  if (budgets.length) {
+    L.push(`## Orçamento por categoria (${monthLabel(month)})`);
+    for (const b of budgets) L.push(`- ${b.category}: ${formatBRL(b.spent)} de ${formatBRL(b.budget)} (${Math.round(b.ratio * 100)}%).`);
+    L.push('');
+  }
+
+  const st = settlement(data.expenses);
+  if (st.open.length) {
+    const who = settings.partnerName.trim() || 'a outra pessoa';
+    L.push('## Gastos divididos em aberto');
+    L.push(`- ${st.open.length} gasto(s); ${st.net >= 0 ? `${who} deve ${formatBRL(st.net)} ao usuário` : `o usuário deve ${formatBRL(-st.net)} a ${who}`}.`);
+    L.push('');
+  }
+
   L.push('## Dívida');
   if (data.debts.length === 0) L.push('- Nenhuma.');
   for (const d of data.debts) {
@@ -103,6 +127,18 @@ export function buildStateMarkdown(data: AppData, today: DateKey): string {
     for (const c of closings) {
       const r = realizeMonth(data, sc, c.month, c);
       L.push(`| ${monthLabel(c.month)} | ${formatBRL(r.totals.income)} | ${formatBRL(r.totals.out)} | ${formatBRL(r.totals.surplus)} | ${formatBRL(c.savedBalance)} | ${c.note.replace(/\|/g, '/').replace(/\n/g, ' ')} |`);
+    }
+    const detailed = closings.filter((c) => c.incomeBySource && Object.values(c.incomeBySource).some((v) => v));
+    if (detailed.length) {
+      L.push('');
+      L.push('Entradas por fonte:');
+      for (const c of detailed) {
+        const labels = new Map(projectMonth(data, sc, c.month).incomes.map((i) => [i.key, i.label]));
+        const parts = Object.entries(c.incomeBySource!)
+          .filter(([, v]) => v)
+          .map(([k, v]) => `${k === 'extra' ? 'Outras entradas' : labels.get(k) ?? k} ${formatBRL(v)}`);
+        L.push(`- ${monthLabel(c.month)}: ${parts.join('; ')}.`);
+      }
     }
   }
   L.push('');

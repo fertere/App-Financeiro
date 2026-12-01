@@ -33,7 +33,7 @@ export function Fixed() {
               <span className="avatar"><Icon name="repeat" size={18} /></span>
               <span className="grow fold-title">
                 <b>{c.name || 'Sem nome'}</b>
-                <small className="muted">{SPLIT_LABEL(c.split)}{c.ceiling != null ? ` · teto ${fmt(c.ceiling)}` : ''}</small>
+                <small className="muted">{SPLIT_LABEL(c.split)}{c.ceiling != null ? ` · teto ${fmt(c.ceiling)}` : ''}{c.dueDay ? ` · dia ${c.dueDay}` : ''}</small>
               </span>
               <b className="num">{fmt(fixedBudget(c))}</b>
             </>
@@ -50,7 +50,10 @@ export function Fixed() {
           </div>
           {c.ceiling != null && <p className="muted small">Orçado no teto: <Money v={c.ceiling} /></p>}
           <SplitEditor split={c.split} onChange={(split) => upd(c, { split })} />
-          <div className="grid2">
+          <div className="grid3">
+            <Field label="Vence dia">
+              <input className="input" type="number" inputMode="numeric" min={1} max={31} placeholder="—" value={c.dueDay ?? ''} onChange={(e) => { const n = parseInt(e.target.value, 10); upd(c, { dueDay: n >= 1 && n <= 31 ? n : null }); }} />
+            </Field>
             <Field label="Começa em"><MonthInput value={c.startMonth} onChange={(v) => upd(c, { startMonth: v })} /></Field>
             <Field label="Termina em"><MonthInput value={c.endMonth} onChange={(v) => upd(c, { endMonth: v })} /></Field>
           </div>
