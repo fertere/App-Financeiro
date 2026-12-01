@@ -2,6 +2,28 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.3.0] — 2026-12-01
+### Adicionado
+- **Barra inferior flutuante** com 4 abas de mesmo espaço (Início · Mês · Ano · Mais) e uma pílula que desliza até a aba ativa. Vibração leve ao trocar de aba.
+- **Botão "+" separado da barra**, flutuando à direita acima dela; gira para "×" quando a folha de lançamento abre.
+- **Ondinha de toque** (estilo Material) a partir do ponto tocado em botões, chips, atalhos, menu, teclado e abas (`src/ui/fx.ts`, um listener só no documento).
+- **Transições com direção**: avançar entra pela direita, voltar pela esquerda; blocos da tela entram em cascata.
+- **Cabeçalho que encolhe** ao rolar: fica fixo no topo, título menor e fundo desfocado.
+- **Cor de destaque** (Configurações → Aparência): verde-água, azul, violeta, rosa ou laranja, nos temas claro e escuro. Troca de tema e de cor com revelação circular (View Transitions).
+- **Custos fixos e Dívidas em cards recolhíveis**: o resumo mostra valor, divisão/teto ou parcelas pagas com barra de progresso; tocar abre o formulário com altura animada. Item novo já abre aberto.
+- **Gastos: arrastar para a esquerda apaga** (com "Desfazer"); a lixeira continua como alternativa.
+- **Folha de lançamento**: arrastar o topo para baixo fecha, o valor "pula" a cada dígito e uma animação de confirmação aparece ao lançar.
+- **Início**: barra de dias restantes no mês no cartão principal.
+- Boas-vindas redesenhada (ícone, três destaques). Avisos (toast) com ícone e entrada com mola.
+### Alterado
+- **Início simplificado**: saiu a linha "Fixos · Dívidas · Variáveis" do cartão principal, o botão de tema do cabeçalho (continua em Configurações → Aparência) e o atalho "Lançar gasto" (o "+" faz isso). Ficam 3 atalhos.
+- Visual mais limpo: cartões sem borda e com mais respiro, botões primários em cor sólida.
+### Corrigido
+- **Botão voltar do Android** não fecha mais o app: fecha a folha de lançamento se estiver aberta, senão volta à tela/aba anterior; só sai do app a partir do Início (`@capacitor/app`, listener `backButton`).
+### Observações
+- **Esquema de dados inalterado (v1)**, sem migração. A cor de destaque fica no `localStorage` (`financas.ui`), junto do tema, fora do backup. `/core` não foi alterado.
+- Tudo respeita "reduzir movimento" do sistema.
+
 ## [1.2.0] — 2026-11-30
 ### Adicionado
 - Tema **Sistema / Claro / Escuro** (Configurações → Aparência, ou o botão no Início). Aplicado antes da 1ª pintura; acompanha a barra de status no APK (`@capacitor/status-bar`).

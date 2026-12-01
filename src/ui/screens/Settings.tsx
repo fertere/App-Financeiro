@@ -11,7 +11,8 @@ import { Card, Field, MoneyInput, Page, toast, useData } from '../components';
 import { deliverFile, isNative } from '../platform';
 import { Toggle } from './Profile';
 import { Icon } from '../icons';
-import { setPrefs, THEME_LABEL, usePrefs } from '../prefs';
+import { ACCENTS, setPrefs, THEME_LABEL, usePrefs } from '../prefs';
+import { circularTransition } from '../fx';
 
 const pctIn = (v: number) => Math.round(v * 10000) / 100;
 
@@ -49,8 +50,24 @@ export function Settings() {
       <Card title="Aparência">
         <div className="segmented" role="radiogroup" aria-label="Tema">
           {(['system', 'light', 'dark'] as const).map((t) => (
-            <button key={t} role="radio" aria-checked={prefs.theme === t} className={prefs.theme === t ? 'on' : ''} onClick={() => setPrefs({ theme: t })}>
+            <button key={t} role="radio" aria-checked={prefs.theme === t} className={prefs.theme === t ? 'on' : ''} onClick={(e) => circularTransition(e.clientX, e.clientY, () => setPrefs({ theme: t }))}>
               <Icon name={t === 'system' ? 'phone' : t === 'light' ? 'sun' : 'moon'} size={18} /> {THEME_LABEL[t]}
+            </button>
+          ))}
+        </div>
+        <div className="field-label accent-label">Cor de destaque</div>
+        <div className="swatches" role="radiogroup" aria-label="Cor de destaque">
+          {ACCENTS.map(([a, label]) => (
+            <button
+              key={a}
+              role="radio"
+              aria-checked={prefs.accent === a}
+              aria-label={label}
+              title={label}
+              className={`swatch sw-${a} ${prefs.accent === a ? 'on' : ''}`}
+              onClick={(e) => circularTransition(e.clientX, e.clientY, () => setPrefs({ accent: a }))}
+            >
+              {prefs.accent === a && <Icon name="check" size={18} />}
             </button>
           ))}
         </div>

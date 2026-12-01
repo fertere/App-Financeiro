@@ -5,8 +5,7 @@ import { activeScenario, lastSavedBalance, projectMonth } from '../../core/proje
 import { SavingsLine } from '../charts';
 import { Card, Money, Page, Progress, useBRL, useData } from '../components';
 import { Icon } from '../icons';
-import { nextTheme, setPrefs, THEME_LABEL, usePrefs } from '../prefs';
-import { openQuickAdd } from '../QuickAdd';
+import { setPrefs, usePrefs } from '../prefs';
 import { AlertList, payInstallment } from './AlertList';
 import { useShare } from './Share';
 
@@ -30,6 +29,9 @@ export function Home() {
   const recent = recentExpenses(data, 3);
   const series = savingsSeries(data, today);
   const first = data.profile.name.trim().split(/\s+/)[0];
+  const [yy, mm, dd] = today.split('-').map(Number);
+  const daysInMonth = new Date(yy, mm, 0).getDate();
+  const daysLeft = daysInMonth - dd;
 
   return (
     <Page
@@ -44,14 +46,6 @@ export function Home() {
             onClick={() => setPrefs({ hideValues: !prefs.hideValues })}
           >
             <Icon name={prefs.hideValues ? 'eyeOff' : 'eye'} />
-          </button>
-          <button
-            className="icon round"
-            aria-label={`Tema: ${THEME_LABEL[prefs.theme]}. Trocar`}
-            title={`Tema: ${THEME_LABEL[prefs.theme]}`}
-            onClick={() => setPrefs({ theme: nextTheme(prefs.theme) })}
-          >
-            <Icon name={prefs.theme === 'system' ? 'phone' : prefs.theme === 'light' ? 'sun' : 'moon'} />
           </button>
         </>
       }
@@ -80,15 +74,13 @@ export function Home() {
             </div>
           </div>
         </div>
-        <div className="hero-split small">
-          Fixos {fmt(p.totals.fixed)} · Dívidas {fmt(p.totals.debts)} · Variáveis {fmt(p.totals.variable)}
+        <div className="hero-month" aria-label={`Dia ${dd} de ${daysInMonth}`}>
+          <span className="hero-month-bar"><i style={{ width: `${(dd / daysInMonth) * 100}%` }} /></span>
+          <small>{daysLeft === 0 ? 'Último dia do mês' : `${daysLeft} ${daysLeft === 1 ? 'dia restante' : 'dias restantes'}`}</small>
         </div>
       </section>
 
       <nav className="shortcuts" aria-label="Atalhos">
-        <button onClick={openQuickAdd}>
-          <span><Icon name="plus" /></span>Lançar gasto
-        </button>
         <a href={`#/mes/${month}`}>
           <span><Icon name="calendarCheck" /></span>
           {closed ? 'Rever mês' : 'Fechar mês'}
