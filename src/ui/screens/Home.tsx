@@ -5,9 +5,7 @@ import { activeScenario, lastSavedBalance, projectMonth } from '../../core/proje
 import { SavingsLine } from '../charts';
 import { Card, Money, Page, Progress, useBRL, useData } from '../components';
 import { Icon } from '../icons';
-import { nextTheme, setPrefs, THEME_LABEL, usePrefs } from '../prefs';
-import { openQuickAdd } from '../QuickAdd';
-import { circularTransition } from '../fx';
+import { setPrefs, usePrefs } from '../prefs';
 import { AlertList, payInstallment } from './AlertList';
 import { useShare } from './Share';
 
@@ -49,14 +47,6 @@ export function Home() {
           >
             <Icon name={prefs.hideValues ? 'eyeOff' : 'eye'} />
           </button>
-          <button
-            className="icon round"
-            aria-label={`Tema: ${THEME_LABEL[prefs.theme]}. Trocar`}
-            title={`Tema: ${THEME_LABEL[prefs.theme]}`}
-            onClick={(e) => circularTransition(e.clientX, e.clientY, () => setPrefs({ theme: nextTheme(prefs.theme) }))}
-          >
-            <Icon name={prefs.theme === 'system' ? 'phone' : prefs.theme === 'light' ? 'sun' : 'moon'} />
-          </button>
         </>
       }
     >
@@ -84,9 +74,6 @@ export function Home() {
             </div>
           </div>
         </div>
-        <div className="hero-split small">
-          Fixos {fmt(p.totals.fixed)} · Dívidas {fmt(p.totals.debts)} · Variáveis {fmt(p.totals.variable)}
-        </div>
         <div className="hero-month" aria-label={`Dia ${dd} de ${daysInMonth}`}>
           <span className="hero-month-bar"><i style={{ width: `${(dd / daysInMonth) * 100}%` }} /></span>
           <small>{daysLeft === 0 ? 'Último dia do mês' : `${daysLeft} ${daysLeft === 1 ? 'dia restante' : 'dias restantes'}`}</small>
@@ -94,17 +81,14 @@ export function Home() {
       </section>
 
       <nav className="shortcuts" aria-label="Atalhos">
-        <button className="sc-1" onClick={openQuickAdd}>
-          <span><Icon name="plus" /></span>Lançar gasto
-        </button>
-        <a className="sc-2" href={`#/mes/${month}`}>
+        <a href={`#/mes/${month}`}>
           <span><Icon name="calendarCheck" /></span>
           {closed ? 'Rever mês' : 'Fechar mês'}
         </a>
-        <button className="sc-3" onClick={share}>
+        <button onClick={share}>
           <span><Icon name="send" /></span>Enviar pro Claude
         </button>
-        <a className="sc-4" href="#/ano">
+        <a href="#/ano">
           <span><Icon name="chart" /></span>Ver ano
         </a>
       </nav>

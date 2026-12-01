@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { monthOf, todayKey } from '../core/months';
 import { loadAll, requestPersistence } from '../db/db';
 import { DataContext, Skeleton } from './components';
@@ -31,7 +31,7 @@ function useHash(): string[] {
   return hash.replace(/^#\/?/, '').split('/').filter(Boolean);
 }
 
-// O "+" central fica entre as abas; Gastos (histórico) é aberto pelo Início, pelo Mês e por Mais.
+// O "+" (lançar) flutua acima da barra, à direita; Gastos (histórico) é aberto pelo Início, pelo Mês e por Mais.
 const TABS: [string, string, IconName][] = [
   ['', 'Início', 'home'],
   ['mes', 'Mês', 'calendar'],
@@ -87,24 +87,21 @@ export function App() {
       <div className={`screen dir-${dir}`} key={route ?? ''}>
         {screen}
       </div>
-      <nav className="tabs" style={{ '--active': Math.max(0, activeIdx), '--gap': activeIdx >= 2 ? 1 : 0 } as CSSProperties}>
-        {TABS.map(([r, label, icon], i) => (
-          <Fragment key={r}>
-            {i === 2 && (
-              <button className={`fab ${sheetOpen ? 'open' : ''}`} aria-label="Lançar gasto" aria-expanded={sheetOpen} onClick={openQuickAdd}>
-                <Icon name="plus" size={28} />
-              </button>
-            )}
-            <a
-              href={`#/${r}`}
-              className={current === r ? 'on' : ''}
-              aria-current={current === r ? 'page' : undefined}
-              onClick={() => current !== r && void haptic()}
-            >
-              <span className="tab-ico"><Icon name={icon} /></span>
-              <span className="tab-label">{label}</span>
-            </a>
-          </Fragment>
+      <button className={`fab ${sheetOpen ? 'open' : ''}`} aria-label="Lançar gasto" aria-expanded={sheetOpen} onClick={openQuickAdd}>
+        <Icon name="plus" size={28} />
+      </button>
+      <nav className="tabs" style={{ '--active': Math.max(0, activeIdx) } as CSSProperties}>
+        {TABS.map(([r, label, icon]) => (
+          <a
+            key={r}
+            href={`#/${r}`}
+            className={current === r ? 'on' : ''}
+            aria-current={current === r ? 'page' : undefined}
+            onClick={() => current !== r && void haptic()}
+          >
+            <span className="tab-ico"><Icon name={icon} /></span>
+            <span className="tab-label">{label}</span>
+          </a>
         ))}
       </nav>
       <QuickAddSheet />
