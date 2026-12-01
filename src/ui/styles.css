@@ -452,3 +452,25 @@ button.hero-big { display: block; background: none; border: 0; color: inherit; f
 .small-select { padding: 6px 8px; font-size: .85rem; width: auto; min-height: 0; }
 button.link { background: none; border: 0; padding: 4px; font: inherit; color: var(--accent-strong); font-weight: 600; cursor: pointer; text-decoration: none; }
 .type-entry { margin: 0 0 10px; text-align: center; }
+
+/* ---------- v1.7: base zero, patrimônio, resumo ---------- */
+.zb-head { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px; margin-bottom: 14px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow); text-align: center; }
+.zb-head b { font-size: 2rem; font-weight: 750; }
+.zb-head small { color: var(--muted); }
+.zb-head.ok b { color: var(--pos); }
+.zb-head.left b { color: var(--warn); }
+.zb-head.over b { color: var(--neg); }
+.zb-head .btn { margin-top: 6px; }
+.zb-row { grid-template-columns: 1fr minmax(110px, 40%); }
+.segmented.two { grid-template-columns: 1fr 1fr; margin-bottom: 10px; }
+.cmp { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 14px; }
+.cmp small { display: block; margin-top: 4px; font-size: .78rem; }
+.cmp-bars { display: grid; gap: 3px; }
+.cmp-bars i { display: block; height: 8px; border-radius: 999px; min-width: 2px; }
+.cmp-bars i.now { background: var(--accent); }
+.cmp-bars i.avg { background: var(--line-strong, #94a3b8); opacity: .7; }
+.hl-text { display: block; font-size: .92rem; line-height: 1.35; white-space: normal; }
+.avatar.hl-categoryUp { background: var(--danger-bg); color: var(--danger); }
+.avatar.hl-categoryDown { background: var(--accent-soft); color: var(--pos); }
+.avatar.hl-newCategory { background: var(--warn-bg); color: var(--warn); }
+.tx li .input.money { max-width: 120px; }

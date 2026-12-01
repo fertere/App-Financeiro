@@ -1,6 +1,7 @@
 import { evaluateAlerts } from '../../core/alerts';
 import { dailyAllowance, recentExpenses, savingsSeries, upcomingInstallments, variableProgress } from '../../core/insights';
 import { settlement } from '../../core/shared';
+import { monthSummary } from '../../core/summary';
 import { monthLabel, monthLong, monthOf, todayKey } from '../../core/months';
 import { activeScenario, lastSavedBalance, projectMonth } from '../../core/projection';
 import { SavingsLine } from '../charts';
@@ -36,6 +37,7 @@ export function Home() {
   const allow = dailyAllowance(data, today);
   const settle = settlement(data.expenses);
   const partner = data.settings.partnerName.trim() || 'Outra pessoa';
+  const highlights = monthSummary(data, month).highlights.filter((h) => h.kind !== 'topCategory').slice(0, 2);
   const togglePrivacy = () => setPrefs({ hideValues: !prefs.hideValues });
 
   return (
@@ -130,6 +132,19 @@ export function Home() {
           <p className="muted small empty-hint">Nenhum gasto lançado ainda. Toque no + para lançar.</p>
         )}
       </Card>
+
+      {highlights.length > 0 && (
+        <Card title="Destaques do mês" actions={<a className="link small" href={`#/resumo/${month}`}>Resumo</a>}>
+          <ul className="tx">
+            {highlights.map((h, i) => (
+              <li key={i}>
+                <span className={`avatar hl-${h.kind}`}><Icon name={h.kind === 'categoryDown' ? 'arrowIn' : h.kind === 'categoryUp' ? 'arrowOut' : 'info'} size={18} /></span>
+                <div className="grow"><span className="hl-text">{prefs.hideValues ? h.text.replace(/R\$\s?[\d.,]+/g, 'R$ ••••') : h.text}</span></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {settle.open.length > 0 && (
         <a className="card settle-card" href="#/acerto">

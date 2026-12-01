@@ -234,4 +234,29 @@ export interface AppData {
   closings: Closing[];
   scenarios: Scenario[];
   recurringExpenses: RecurringExpense[];
+  budgetPlans: BudgetPlan[];
+  netWorthItems: NetWorthItem[];
+}
+
+/**
+ * Orçamento base zero de um mês: cada real da renda prevista recebe um destino.
+ * Sem plano, o mês usa o orçamento padrão das configurações (settings.variableBudgets).
+ */
+export interface BudgetPlan {
+  month: MonthKey;
+  /** Orçamento de cada categoria de variável neste mês. */
+  budgets: Record<string, number>;
+  /** Quanto guardar no mês (destino explícito da sobra). */
+  saving: number;
+}
+
+export type NetWorthKind = 'asset' | 'liability';
+
+/** Item de patrimônio informado pelo usuário (investimento, FGTS, carro, empréstimo...). */
+export interface NetWorthItem {
+  id: string;
+  name: string;
+  kind: NetWorthKind;
+  /** Valor informado em cada mês (vale até o próximo informado). */
+  values: Record<MonthKey, number>;
 }

@@ -5,6 +5,8 @@ import { payslip, thirteenth } from './payroll';
 import { categoryBudgets } from './budget';
 import { activeScenario, fixedBudget, lastSavedBalance, projectMonth, projectYear, realizeMonth, sortedClosings } from './projection';
 import { settlement } from './shared';
+import { netWorthAt } from './netWorth';
+import { monthSummary } from './summary';
 import type { AppData, DateKey, SplitRule } from './types';
 
 /**
@@ -44,6 +46,12 @@ export function buildStateMarkdown(data: AppData, today: DateKey): string {
 
   L.push('## Saldo guardado');
   L.push(`- ${formatBRL(saved.value)}${saved.month ? ` (fechamento de ${monthLabel(saved.month)})` : ' (saldo inicial informado)'}`);
+  L.push('');
+
+  const nw = netWorthAt(data, month);
+  L.push('## Patrimônio líquido');
+  L.push(`- ${formatBRL(nw.point.net)} (tem ${formatBRL(nw.point.assets)}, deve ${formatBRL(nw.point.liabilities)}).`);
+  for (const l of nw.lines) L.push(`  - ${l.kind === 'asset' ? 'Tem' : 'Deve'}: ${l.name} ${formatBRL(l.value)}`);
   L.push('');
 
   L.push('## Renda');
@@ -142,6 +150,16 @@ export function buildStateMarkdown(data: AppData, today: DateKey): string {
     }
   }
   L.push('');
+
+  const last = closings.at(-1);
+  if (last) {
+    const hl = monthSummary(data, last.month).highlights;
+    if (hl.length) {
+      L.push(`## Destaques de ${monthLabel(last.month)}`);
+      for (const h of hl) L.push(`- ${h.text}`);
+      L.push('');
+    }
+  }
 
   const alerts = evaluateAlerts(data, today);
   if (alerts.length) {

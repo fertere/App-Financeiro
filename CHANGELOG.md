@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.7.0] — 2026-12-01
+### Adicionado
+- **Orçamento base zero** (Mês → Plano do mês): renda prevista − fixos − parcelas − orçamento por categoria − **Guardar** = 0. Mostra quanto falta dar destino (ou o que passou) e "Mandar o resto para Guardar". O plano vale só para aquele mês (copia o do mês anterior ao criar); sem plano, vale o orçamento padrão das configurações. Projeção, barras de orçamento e alertas usam o plano do mês.
+- **Patrimônio líquido** (Mais → Patrimônio): o que você tem − o que deve, com evolução de até 12 meses. Saldo guardado e dívidas parceladas entram sozinhos; você adiciona itens (FGTS, investimento, empréstimo…) e atualiza o valor quando muda (cada mês guarda o seu).
+- **Resumo do mês** (Mês → Resumo; também abre pela notificação do dia 1º): sobra, entradas e saídas, destaques ("gastou 30% a mais em Transporte"), cada categoria contra a média dos 3 meses anteriores, entradas por fonte e variação do patrimônio.
+- **Destaques do mês** no Início (até 2), com link para o resumo.
+- Exportação para o Claude: patrimônio líquido (com itens) e destaques do último mês fechado.
+- `core/zeroBased.ts`, `core/netWorth.ts` e `categoryComparison` em `core/summary.ts`, com testes.
+### Alterado
+- **Esquema de dados v2 → v3, com migração automática**: tabelas novas `budgetPlans` (plano base zero por mês) e `netWorthItems` (itens de patrimônio). Nada é convertido; backups v1 e v2 continuam restaurando. Backup da v1.7 não abre em versões anteriores.
+
 ## [1.6.0] — 2026-12-01
 ### Adicionado
 - **Importar extrato OFX/CSV** (Mais → Importar extrato, ou em Gastos). Lê OFX 1.x/2.x e CSV de conta ou fatura (separador `;`, `,` ou tab; valores `1.234,56` ou `-1234.56`; datas `dd/mm/aaaa` ou ISO; colunas pelo cabeçalho). Só as saídas viram gasto; as entradas do arquivo aparecem somadas para conferir o fechamento. Prévia com categoria sugerida, duplicados desmarcados (id do banco ou mesma data + valor) e "Desfazer".

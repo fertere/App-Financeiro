@@ -1,6 +1,6 @@
 import { uid } from '../core/defaults';
 import { dueRecurring } from '../core/recurring';
-import type { Closing, Debt, Expense, FixedCost, Profile, RecurringExpense, Scenario, Settings } from '../core/types';
+import type { BudgetPlan, NetWorthItem, Closing, Debt, Expense, FixedCost, Profile, RecurringExpense, Scenario, Settings } from '../core/types';
 import { db } from './db';
 
 export const saveProfile = (p: Profile) => db.profile.put(p);
@@ -19,6 +19,10 @@ export const putScenario = (s: Scenario) => db.scenarios.put(s);
 export const deleteScenario = (id: string) => db.scenarios.delete(id);
 export const putRecurring = (r: RecurringExpense) => db.recurringExpenses.put(r);
 export const deleteRecurring = (id: string) => db.recurringExpenses.delete(id);
+export const putBudgetPlan = (p: BudgetPlan) => db.budgetPlans.put(p);
+export const deleteBudgetPlan = (month: string) => db.budgetPlans.delete(month);
+export const putNetWorthItem = (i: NetWorthItem) => db.netWorthItems.put(i);
+export const deleteNetWorthItem = (id: string) => db.netWorthItems.delete(id);
 
 /**
  * Lança os gastos recorrentes devidos até `today` (idempotente). Roda numa transação lendo do

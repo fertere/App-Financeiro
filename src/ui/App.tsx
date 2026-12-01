@@ -13,6 +13,9 @@ import { openQuickAdd, QuickAddSheet, useQuickAddOpen } from './QuickAdd';
 import { Calendar } from './screens/Calendar';
 import { Closing } from './screens/Closing';
 import { Import } from './screens/Import';
+import { NetWorth } from './screens/NetWorth';
+import { Plan } from './screens/Plan';
+import { Summary } from './screens/Summary';
 import { Settle } from './screens/Settle';
 import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
@@ -46,9 +49,9 @@ const TABS: [string, string, IconName][] = [
   ['mais', 'Mais', 'grid'],
 ];
 
-const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos', 'agenda', 'acerto', 'importar'];
+const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos', 'agenda', 'acerto', 'importar', 'patrimonio'];
 // Profundidade de cada rota: define se a transição entra pela direita (avançar) ou pela esquerda (voltar).
-const ORDER: Record<string, number> = { '': 0, gastos: 0.5, agenda: 0.5, acerto: 0.5, importar: 0.7, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
+const ORDER: Record<string, number> = { '': 0, gastos: 0.5, agenda: 0.5, acerto: 0.5, importar: 0.7, patrimonio: 4, plano: 1.5, resumo: 1.5, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
 
 /** Direção da última navegação, calculada na troca de rota (não a cada render). */
 function useDirection(route: string): 'fwd' | 'back' {
@@ -111,6 +114,9 @@ export function App() {
     case 'agenda': screen = <Calendar key={monthArg} month={monthArg} />; break;
     case 'acerto': screen = <Settle />; break;
     case 'importar': screen = <Import />; break;
+    case 'plano': screen = <Plan key={monthArg} month={monthArg} />; break;
+    case 'resumo': screen = <Summary key={monthArg} month={monthArg} />; break;
+    case 'patrimonio': screen = <NetWorth />; break;
     case 'mes': screen = <Closing month={monthArg} />; break;
     case 'ano': screen = <Year />; break;
     case 'mais': screen = <More />; break;
@@ -120,7 +126,7 @@ export function App() {
     case 'config': screen = <Settings />; break;
     default: screen = <Home />;
   }
-  const current = MORE.includes(route ?? '') ? 'mais' : route ?? '';
+  const current = MORE.includes(route ?? '') ? 'mais' : route === 'plano' || route === 'resumo' ? 'mes' : route ?? '';
   const activeIdx = TABS.findIndex(([r]) => r === current);
 
   return (

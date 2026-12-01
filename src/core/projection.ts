@@ -106,6 +106,11 @@ export function incomesFor(data: AppData, scenario: Scenario, month: MonthKey): 
   return lines;
 }
 
+/** Orçamento de variáveis do mês: o plano base zero do mês, se houver; senão o padrão das configurações. */
+export function variableBudgetsFor(data: AppData, month: MonthKey): Record<string, number> {
+  return data.budgetPlans?.find((p) => p.month === month)?.budgets ?? data.settings.variableBudgets;
+}
+
 export function projectMonth(data: AppData, scenario: Scenario, month: MonthKey): MonthProjection {
   const incomes = incomesFor(data, scenario, month);
 
@@ -124,9 +129,10 @@ export function projectMonth(data: AppData, scenario: Scenario, month: MonthKey)
       debts.push({ debtId: d.id, name: d.name, index: idx, count: d.count, amount: round2(d.installment), paid: !!d.paid[idx] });
   }
 
+  const budgets = variableBudgetsFor(data, month);
   const variables = data.settings.categories.map((category) => ({
     category,
-    budget: round2(data.settings.variableBudgets[category] ?? 0),
+    budget: round2(budgets[category] ?? 0),
   }));
 
   const income = sum(incomes.map((i) => i.amount));

@@ -56,6 +56,10 @@ export function Closing({ month }: { month: string }) {
         <strong>{monthLong(month)}</strong>
         <a className="icon" href={`#/mes/${addMonths(month, 1)}`} aria-label="Próximo mês"><Icon name="chevronRight" /></a>
       </div>
+      <div className="grid2 tight">
+        <a className="btn block with-icon" href={`#/plano/${month}`}><Icon name="coins" size={18} /> Plano do mês</a>
+        <a className="btn block with-icon" href={`#/resumo/${month}`}><Icon name="chart" size={18} /> Resumo</a>
+      </div>
       {existing && <p className="muted small center">Fechado em {new Date(existing.closedAt).toLocaleDateString('pt-BR')}. Edite e salve de novo se precisar.</p>}
 
       <Card title="Entradas" actions={<span className="muted small">recebido por fonte</span>}>

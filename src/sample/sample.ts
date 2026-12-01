@@ -46,5 +46,7 @@ export function sampleData(): AppData {
     closings: [],
     scenarios,
     recurringExpenses: [],
+    budgetPlans: [],
+    netWorthItems: [],
   };
 }

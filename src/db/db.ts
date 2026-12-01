@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AppData, Closing, Debt, Expense, FixedCost, Profile, RecurringExpense, Scenario, Settings } from '../core/types';
+import type { AppData, BudgetPlan, Closing, Debt, Expense, FixedCost, NetWorthItem, Profile, RecurringExpense, Scenario, Settings } from '../core/types';
 import { V2 } from '../core/schema';
 
 /**
@@ -17,6 +17,8 @@ class FinanceDB extends Dexie {
   closings!: EntityTable<Closing, 'month'>;
   scenarios!: EntityTable<Scenario, 'id'>;
   recurringExpenses!: EntityTable<RecurringExpense, 'id'>;
+  budgetPlans!: EntityTable<BudgetPlan, 'month'>;
+  netWorthItems!: EntityTable<NetWorthItem, 'id'>;
 
   constructor() {
     super('app-financeiro');
@@ -37,15 +39,17 @@ class FinanceDB extends Dexie {
         await tx.table('fixedCosts').toCollection().modify((c: Record<string, unknown>) => void Object.assign(c, V2.fixedCost(c)));
         await tx.table('settings').toCollection().modify((x: Record<string, unknown>) => void Object.assign(x, V2.settings(x)));
       });
+    // v3: orçamento base zero por mês e patrimônio (tabelas novas; nada a converter).
+    this.version(3).stores({ budgetPlans: 'month', netWorthItems: 'id' });
   }
 }
 
 export const db = new FinanceDB();
 
-const COLLECTIONS = ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses'] as const;
+const COLLECTIONS = ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses', 'budgetPlans', 'netWorthItems'] as const;
 
 export async function loadAll(): Promise<AppData | null> {
-  const [profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses] = await Promise.all([
+  const [profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses, budgetPlans, netWorthItems] = await Promise.all([
     db.profile.get('main'),
     db.settings.get('main'),
     db.fixedCosts.toArray(),
@@ -54,9 +58,11 @@ export async function loadAll(): Promise<AppData | null> {
     db.closings.toArray(),
     db.scenarios.toArray(),
     db.recurringExpenses.toArray(),
+    db.budgetPlans.toArray(),
+    db.netWorthItems.toArray(),
   ]);
   if (!profile || !settings) return null;
-  return { profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses };
+  return { profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses, budgetPlans, netWorthItems };
 }
 
 /** Substitui tudo de forma atômica (restaurar backup, carregar exemplo). */

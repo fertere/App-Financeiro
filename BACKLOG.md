@@ -5,7 +5,7 @@ Prioridade: P1 (próximo) · P2 · P3.
 Critério de escopo: o app é organizacional — ver de forma efetiva onde entra e onde sai o dinheiro, para achar pontos de melhoria e controle.
 
 - P3 — Importar também as entradas do extrato direto no fechamento (por fonte).
-- P1 — v1.7.0: orçamento base zero (cada real da renda com destino), patrimônio líquido com evolução, tela de resumo mensal com destaques ("gastou 30% a mais em Transporte").
+- P2 — Metas com prazo usando o "Guardar" do plano base zero (v3 do roadmap).
 - P3 — Editar um lançamento já feito (hoje: apagar e lançar de novo).
 
 - P1 — Confirmar o formato exato do arquivo ESTADO ATUAL com um exemplo real e ajustar `core/export.ts`.

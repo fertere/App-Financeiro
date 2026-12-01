@@ -58,7 +58,7 @@ export function planReminders(data: AppData, today: DateKey, nowHHmm: string, p:
     if (p.summary) {
       const at = `${m}-01T${hh(p.hour)}:05`;
       // O resumo do mês atual só é conhecido no fim dele; o texto é recalculado a cada abertura do app.
-      if (future(at)) out.push({ id: hash(`summary-${prev}`), at, ...summaryNotification(monthSummary(data, prev)), route: `#/mes/${prev}` });
+      if (future(at)) out.push({ id: hash(`summary-${prev}`), at, ...summaryNotification(monthSummary(data, prev)), route: `#/resumo/${prev}` });
     }
   }
 

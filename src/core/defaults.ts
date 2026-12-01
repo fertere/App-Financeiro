@@ -69,5 +69,7 @@ export function emptyData(): AppData {
     closings: [],
     scenarios,
     recurringExpenses: [],
+    budgetPlans: [],
+    netWorthItems: [],
   };
 }

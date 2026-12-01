@@ -104,3 +104,25 @@ export function summaryNotification(s: MonthSummary): { title: string; body: str
     body: lines.length ? lines.join(' ') : `Gasto variável de ${formatBRL(s.variable)}. Feche o mês para ver o realizado.`,
   };
 }
+
+export interface CategoryCompare {
+  category: string;
+  now: number;
+  /** Média dos 3 meses anteriores. */
+  avg: number;
+  delta: number;
+}
+
+/** Cada categoria do mês contra a média dos 3 meses anteriores (maiores diferenças primeiro). */
+export function categoryComparison(data: AppData, month: MonthKey): CategoryCompare[] {
+  const spend = variableSpendByCategory(data, month);
+  const avg = avgPrev(data, month);
+  return [...new Set([...Object.keys(spend), ...Object.keys(avg)])]
+    .map((category) => {
+      const now = spend[category] ?? 0;
+      const a = avg[category] ?? 0;
+      return { category, now, avg: a, delta: round2(now - a) };
+    })
+    .filter((c) => c.now || c.avg)
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+}
