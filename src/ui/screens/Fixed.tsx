@@ -4,7 +4,8 @@ import { monthOf, todayKey } from '../../core/months';
 import { activeScenario, fixedBudget, projectMonth } from '../../core/projection';
 import type { FixedCost, SplitRule } from '../../core/types';
 import { deleteFixed, putFixed } from '../../db/actions';
-import { Card, Field, Money, MoneyInput, MonthInput, Page, Row, toast, useData } from '../components';
+import { useState } from 'react';
+import { Card, Field, Fold, Money, MoneyInput, MonthInput, Page, Row, toast, useBRL, useData } from '../components';
 import { Icon } from '../icons';
 
 export function Fixed() {
@@ -13,6 +14,8 @@ export function Fixed() {
   const sc = activeScenario(data);
   const p = projectMonth(data, sc, month);
   const upd = (c: FixedCost, patch: Partial<FixedCost>) => putFixed({ ...c, ...patch });
+  const fmt = useBRL();
+  const [fresh, setFresh] = useState<string | null>(null);
 
   return (
     <Page title="Custos fixos" back>
@@ -21,7 +24,21 @@ export function Fixed() {
         <Row label={`Minha parte em ${month.split('-').reverse().join('/')} (${sc.name})`} value={<Money v={p.totals.fixed} />} strong />
       </Card>
       {data.fixedCosts.map((c) => (
-        <Card key={c.id}>
+        <Fold
+          key={c.id}
+          label={c.name}
+          defaultOpen={c.id === fresh}
+          head={
+            <>
+              <span className="avatar"><Icon name="repeat" size={18} /></span>
+              <span className="grow fold-title">
+                <b>{c.name || 'Sem nome'}</b>
+                <small className="muted">{SPLIT_LABEL(c.split)}{c.ceiling != null ? ` · teto ${fmt(c.ceiling)}` : ''}</small>
+              </span>
+              <b className="num">{fmt(fixedBudget(c))}</b>
+            </>
+          }
+        >
           <div className="inline">
             <input className="input" value={c.name} placeholder="Nome" onChange={(e) => upd(c, { name: e.target.value })} />
             <button className="icon" aria-label="Remover" onClick={async () => { await deleteFixed(c.id); toast(`${c.name} removido.`, () => void putFixed(c)); }}><Icon name="trash" size={18} /></button>
@@ -37,14 +54,23 @@ export function Fixed() {
             <Field label="Começa em"><MonthInput value={c.startMonth} onChange={(v) => upd(c, { startMonth: v })} /></Field>
             <Field label="Termina em"><MonthInput value={c.endMonth} onChange={(v) => upd(c, { endMonth: v })} /></Field>
           </div>
-        </Card>
+        </Fold>
       ))}
-      <button className="btn primary block" onClick={() => putFixed({ id: uid(), name: 'Novo custo', amount: 0, split: { kind: 'mine' } })}>
-        + Custo fixo
+      <button
+        className="btn primary block with-icon"
+        onClick={() => {
+          const id = uid();
+          setFresh(id);
+          void putFixed({ id, name: 'Novo custo', amount: 0, split: { kind: 'mine' } });
+        }}
+      >
+        <Icon name="plus" size={20} /> Custo fixo
       </button>
     </Page>
   );
 }
+
+const SPLIT_LABEL = (s: SplitRule) => (s.kind === 'mine' ? '100% meu' : s.kind === 'half' ? '50/50' : `${s.myPct}% meu`);
 
 function SplitEditor({ split, onChange }: { split: SplitRule; onChange: (s: SplitRule) => void }) {
   const since = 'since' in split ? split.since ?? null : null;

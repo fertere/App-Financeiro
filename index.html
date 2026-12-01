@@ -10,9 +10,11 @@
     <script>
       // Aplica o tema salvo antes da primeira pintura (evita piscar claro→escuro).
       try {
-        var t = (JSON.parse(localStorage.getItem('financas.ui') || '{}').theme) || 'system';
+        var u = JSON.parse(localStorage.getItem('financas.ui') || '{}');
+        var t = u.theme || 'system';
         if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.accent = u.accent || 'teal';
       } catch (e) {}
     </script>
   </head>

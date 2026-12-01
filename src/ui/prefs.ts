@@ -4,13 +4,15 @@ import { useSyncExternalStore } from 'react';
 import { applySystemBars } from './platform';
 
 export type ThemePref = 'system' | 'light' | 'dark';
+export type Accent = 'teal' | 'blue' | 'violet' | 'pink' | 'orange';
 export interface UiPrefs {
   theme: ThemePref;
+  accent: Accent;
   hideValues: boolean;
 }
 
 const KEY = 'financas.ui';
-const DEFAULTS: UiPrefs = { theme: 'system', hideValues: false };
+const DEFAULTS: UiPrefs = { theme: 'system', accent: 'teal', hideValues: false };
 
 function read(): UiPrefs {
   try {
@@ -35,6 +37,7 @@ function applyTheme() {
   const t = resolvedTheme();
   const root = document.documentElement;
   root.dataset.theme = t;
+  root.dataset.accent = current.accent;
   root.style.colorScheme = t;
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || (t === 'dark' ? '#0b1120' : '#f4f6f8'));
@@ -73,3 +76,11 @@ export function usePrefs(): UiPrefs {
 
 export const THEME_LABEL: Record<ThemePref, string> = { system: 'Sistema', light: 'Claro', dark: 'Escuro' };
 export const nextTheme = (t: ThemePref): ThemePref => (t === 'system' ? 'light' : t === 'light' ? 'dark' : 'system');
+
+export const ACCENTS: [Accent, string][] = [
+  ['teal', 'Verde-água'],
+  ['blue', 'Azul'],
+  ['violet', 'Violeta'],
+  ['pink', 'Rosa'],
+  ['orange', 'Laranja'],
+];

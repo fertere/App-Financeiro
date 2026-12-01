@@ -143,11 +143,24 @@ export function MonthInput(props: { value: string | null | undefined; onChange: 
   );
 }
 
+/** true quando a página rolou além de `px`: o cabeçalho encolhe e ganha fundo desfocado. */
+function useScrolled(px = 12): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const f = () => setOn(window.scrollY > px);
+    f();
+    window.addEventListener('scroll', f, { passive: true });
+    return () => window.removeEventListener('scroll', f);
+  }, [px]);
+  return on;
+}
+
 export function Page(props: { title: string; children: ReactNode; back?: boolean | string; actions?: ReactNode; className?: string }) {
   const href = typeof props.back === 'string' ? props.back : '#/mais';
+  const scrolled = useScrolled();
   return (
     <main className={`page ${props.className ?? ''}`}>
-      <header className="page-head">
+      <header className={`page-head ${scrolled ? 'scrolled' : ''}`}>
         {props.back && (
           <a className="back" href={href} aria-label="Voltar">
             <Icon name="chevronLeft" size={26} />
@@ -173,7 +186,7 @@ export function Progress({ ratio, label }: { ratio: number; label: string }) {
 
 let toastTimer: number | undefined;
 /** Aviso curto no rodapé. Com `undo`, mostra o botão "Desfazer" por mais tempo. */
-export function toast(msg: string, undo?: () => void) {
+export function toast(msg: string, undo?: () => void, kind: 'ok' | 'info' = undo ? 'ok' : 'info') {
   let el = document.getElementById('toast');
   if (!el) {
     el = document.createElement('div');
@@ -181,7 +194,14 @@ export function toast(msg: string, undo?: () => void) {
     el.setAttribute('role', 'status');
     document.body.appendChild(el);
   }
-  el.replaceChildren(document.createTextNode(msg));
+  const ico = document.createElement('span');
+  ico.className = `toast-ico ${kind}`;
+  ico.textContent = kind === 'ok' ? '✓' : 'i';
+  ico.setAttribute('aria-hidden', 'true');
+  const txt = document.createElement('span');
+  txt.className = 'toast-msg';
+  txt.textContent = msg;
+  el.replaceChildren(ico, txt);
   if (undo) {
     const b = document.createElement('button');
     b.textContent = 'Desfazer';
@@ -191,6 +211,8 @@ export function toast(msg: string, undo?: () => void) {
     };
     el.appendChild(b);
   }
+  el.className = '';
+  void el.offsetWidth; // reinicia a animação se outro aviso já estava aberto
   el.className = 'show';
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => el!.classList.remove('show'), undo ? 5000 : 2500);
@@ -205,5 +227,24 @@ export function Skeleton() {
       <div className="sk sk-card" />
       <div className="sk sk-card" />
     </main>
+  );
+}
+
+/**
+ * Card recolhível: o cabeçalho mostra o resumo; tocar abre o conteúdo com altura animada
+ * (grid-template-rows 0fr → 1fr, sem medir altura em JS).
+ */
+export function Fold(props: { head: ReactNode; children: ReactNode; defaultOpen?: boolean; label: string }) {
+  const [open, setOpen] = useState(!!props.defaultOpen);
+  return (
+    <section className={`card fold ${open ? 'open' : ''}`}>
+      <button className="fold-head" aria-expanded={open} aria-label={`${open ? 'Recolher' : 'Editar'} ${props.label}`} onClick={() => setOpen(!open)}>
+        {props.head}
+        <span className="fold-chev"><Icon name="chevronRight" size={18} /></span>
+      </button>
+      <div className="fold-body" inert={!open}>
+        <div>{props.children}</div>
+      </div>
+    </section>
   );
 }

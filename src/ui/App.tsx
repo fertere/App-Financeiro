@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { monthOf, todayKey } from '../core/months';
 import { loadAll, requestPersistence } from '../db/db';
 import { DataContext, Skeleton } from './components';
 import { Icon, type IconName } from './icons';
-import { openQuickAdd, QuickAddSheet } from './QuickAdd';
+import { haptic } from './platform';
+import { openQuickAdd, QuickAddSheet, useQuickAddOpen } from './QuickAdd';
 import { Closing } from './screens/Closing';
 import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
@@ -39,10 +40,25 @@ const TABS: [string, string, IconName][] = [
 ];
 
 const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos'];
+// Profundidade de cada rota: define se a transição entra pela direita (avançar) ou pela esquerda (voltar).
+const ORDER: Record<string, number> = { '': 0, gastos: 0.5, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
+
+/** Direção da última navegação, calculada na troca de rota (não a cada render). */
+function useDirection(route: string): 'fwd' | 'back' {
+  const prev = useRef(route);
+  const dir = useRef<'fwd' | 'back'>('fwd');
+  if (prev.current !== route) {
+    dir.current = (ORDER[route] ?? 0) >= (ORDER[prev.current] ?? 0) ? 'fwd' : 'back';
+    prev.current = route;
+  }
+  return dir.current;
+}
 
 export function App() {
   const data = useLiveQuery(loadAll, [], undefined);
   const [route, arg] = useHash();
+  const dir = useDirection(route ?? '');
+  const sheetOpen = useQuickAddOpen();
   useEffect(() => {
     requestPersistence();
   }, []);
@@ -64,23 +80,29 @@ export function App() {
     default: screen = <Home />;
   }
   const current = MORE.includes(route ?? '') ? 'mais' : route ?? '';
+  const activeIdx = TABS.findIndex(([r]) => r === current);
 
   return (
     <DataContext.Provider value={data}>
-      <div className="screen" key={route ?? ''}>
+      <div className={`screen dir-${dir}`} key={route ?? ''}>
         {screen}
       </div>
-      <nav className="tabs">
+      <nav className="tabs" style={{ '--active': Math.max(0, activeIdx), '--gap': activeIdx >= 2 ? 1 : 0 } as CSSProperties}>
         {TABS.map(([r, label, icon], i) => (
           <Fragment key={r}>
             {i === 2 && (
-              <button className="fab" aria-label="Lançar gasto" onClick={openQuickAdd}>
+              <button className={`fab ${sheetOpen ? 'open' : ''}`} aria-label="Lançar gasto" aria-expanded={sheetOpen} onClick={openQuickAdd}>
                 <Icon name="plus" size={28} />
               </button>
             )}
-            <a href={`#/${r}`} className={current === r ? 'on' : ''} aria-current={current === r ? 'page' : undefined}>
-              <Icon name={icon} />
-              {label}
+            <a
+              href={`#/${r}`}
+              className={current === r ? 'on' : ''}
+              aria-current={current === r ? 'page' : undefined}
+              onClick={() => current !== r && void haptic()}
+            >
+              <span className="tab-ico"><Icon name={icon} /></span>
+              <span className="tab-label">{label}</span>
             </a>
           </Fragment>
         ))}

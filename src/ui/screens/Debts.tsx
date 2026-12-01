@@ -3,12 +3,15 @@ import { round2 } from '../../core/money';
 import { addMonths, monthLabel, todayKey } from '../../core/months';
 import type { Debt } from '../../core/types';
 import { deleteDebt, putDebt } from '../../db/actions';
-import { Card, Field, Money, MoneyInput, MonthInput, Page, Row, toast, useData } from '../components';
+import { useState } from 'react';
+import { Field, Fold, Money, MoneyInput, MonthInput, Page, Progress, Row, toast, useBRL, useData } from '../components';
 import { Icon } from '../icons';
 
 export function Debts() {
   const data = useData();
   const today = todayKey();
+  const fmt = useBRL();
+  const [fresh, setFresh] = useState<string | null>(null);
   const upd = (d: Debt, patch: Partial<Debt>) => {
     const next = { ...d, ...patch };
     next.paid = Array.from({ length: next.count }, (_, i) => !!next.paid[i]);
@@ -19,7 +22,22 @@ export function Debts() {
       {data.debts.map((d) => {
         const paid = d.paid.filter(Boolean).length;
         return (
-          <Card key={d.id}>
+          <Fold
+            key={d.id}
+            label={d.name}
+            defaultOpen={d.id === fresh}
+            head={
+              <>
+                <span className={`avatar ${paid === d.count ? 'done' : ''}`}><Icon name={paid === d.count ? 'check' : 'card'} size={18} /></span>
+                <span className="grow fold-title">
+                  <b>{d.name || 'Sem nome'}</b>
+                  <small className="muted">{paid}/{d.count} pagas · {fmt(d.installment)}/mês</small>
+                  <Progress ratio={d.count ? paid / d.count : 0} label={`Parcelas pagas de ${d.name}`} />
+                </span>
+                <b className="num">{fmt(round2((d.count - paid) * d.installment))}</b>
+              </>
+            }
+          >
             <div className="inline">
               <input className="input" value={d.name} onChange={(e) => upd(d, { name: e.target.value })} />
               <button className="icon" aria-label="Remover" onClick={async () => { await deleteDebt(d.id); toast(`${d.name} removida.`, () => void putDebt(d)); }}><Icon name="trash" size={18} /></button>
@@ -53,14 +71,18 @@ export function Debts() {
                 );
               })}
             </ul>
-          </Card>
+          </Fold>
         );
       })}
       <button
-        className="btn primary block"
-        onClick={() => putDebt({ id: uid(), name: 'Nova dívida', installment: 0, count: 1, startMonth: today.slice(0, 7), dueDay: 10, paid: [false] })}
+        className="btn primary block with-icon"
+        onClick={() => {
+          const id = uid();
+          setFresh(id);
+          void putDebt({ id, name: 'Nova dívida', installment: 0, count: 1, startMonth: today.slice(0, 7), dueDay: 10, paid: [false] });
+        }}
       >
-        + Dívida
+        <Icon name="plus" size={20} /> Dívida
       </button>
     </Page>
   );

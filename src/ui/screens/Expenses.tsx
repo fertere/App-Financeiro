@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { categoryBreakdown } from '../../core/insights';
 import { sum } from '../../core/money';
 import { addMonths, monthLong } from '../../core/months';
@@ -8,6 +8,8 @@ import { Donut } from '../charts';
 import { Card, Page, Row, Money, toast, useBRL, useData } from '../components';
 import { Icon } from '../icons';
 import { openQuickAdd } from '../QuickAdd';
+import { useSwipeLeft } from '../fx';
+import { haptic } from '../platform';
 
 const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 function dayTitle(d: string) {
@@ -30,6 +32,7 @@ export function Expenses({ month: initial }: { month: string }) {
     .filter((x) => x.b > 0);
 
   async function remove(e: Expense) {
+    void haptic();
     await deleteExpense(e.id);
     toast('Lançamento apagado.', () => void putExpense(e));
   }
@@ -72,7 +75,7 @@ export function Expenses({ month: initial }: { month: string }) {
           <Card>
             <ul className="tx">
               {items.map((e) => (
-                <li key={e.id}>
+                <SwipeItem key={e.id} onDelete={() => remove(e)}>
                   <span className="avatar">{e.category.slice(0, 1)}</span>
                   <div className="grow">
                     <b>{e.note || e.category}</b>
@@ -82,12 +85,24 @@ export function Expenses({ month: initial }: { month: string }) {
                   <button className="icon" aria-label="Apagar" onClick={() => remove(e)}>
                     <Icon name="trash" size={18} />
                   </button>
-                </li>
+                </SwipeItem>
               ))}
             </ul>
           </Card>
         </section>
       ))}
+      {list.length > 0 && <p className="muted small center swipe-hint">Dica: arraste um lançamento para a esquerda para apagar.</p>}
     </Page>
+  );
+}
+
+/** Linha que apaga ao ser arrastada para a esquerda (o botão de lixeira continua como alternativa). */
+function SwipeItem({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
+  const swipe = useSwipeLeft(onDelete);
+  return (
+    <li className="swipe">
+      <span className="swipe-bg" aria-hidden="true"><Icon name="trash" size={20} /></span>
+      <div className="swipe-fg" {...swipe}>{children}</div>
+    </li>
   );
 }
