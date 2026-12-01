@@ -6,6 +6,9 @@ import { addMonths, monthLong, monthOf, todayKey } from '../../core/months';
 import { recurringMonthlyTotal } from '../../core/recurring';
 import { allTags, filterExpenses, isEmptyFilter, type ExpenseFilter } from '../../core/search';
 import { myShare } from '../../core/shared';
+import { detectSubscriptions, hintToRecurring } from '../../core/subscriptions';
+import { uid } from '../../core/defaults';
+import { setPrefs, usePrefs } from '../prefs';
 import type { Expense } from '../../core/types';
 import { deleteExpense, deleteRecurring, putExpense, putRecurring } from '../../db/actions';
 import { Donut } from '../charts';
@@ -44,6 +47,8 @@ export function Expenses({ month: initial }: { month: string }) {
   const budgets = categoryBudgets(data, month, near);
   const tags = allTags(data.expenses);
   const recurring = data.recurringExpenses;
+  const prefs = usePrefs();
+  const hints = detectSubscriptions(data.expenses, data.recurringExpenses, todayKey(), prefs.dismissedSubs);
   const cats = [...new Set([...data.settings.categories, ...data.expenses.map((e) => e.category)])];
 
   async function remove(e: Expense) {
@@ -113,9 +118,42 @@ export function Expenses({ month: initial }: { month: string }) {
             <button className="icon" onClick={() => setMonth(addMonths(month, 1))} aria-label="Próximo mês"><Icon name="chevronRight" /></button>
           </div>
 
-          <button className="btn primary block with-icon" onClick={openQuickAdd}>
-            <Icon name="plus" size={20} /> Lançar gasto
-          </button>
+          <div className="grid2 tight">
+            <button className="btn primary block with-icon" onClick={openQuickAdd}>
+              <Icon name="plus" size={20} /> Lançar gasto
+            </button>
+            <a className="btn block with-icon" href="#/importar">
+              <Icon name="receipt" size={20} /> Importar extrato
+            </a>
+          </div>
+
+          {hints.length > 0 && (
+            <Card title="Parece assinatura">
+              <ul className="tx">
+                {hints.map((h) => (
+                  <li key={h.key}>
+                    <span className="avatar"><Icon name="repeat" size={18} /></span>
+                    <div className="grow">
+                      <b>{h.note}</b>
+                      <small className="muted">{fmt(h.amount)} · {h.months.length} meses seguidos · dia {h.day}</small>
+                    </div>
+                    <button
+                      className="btn small"
+                      onClick={async () => {
+                        await putRecurring(hintToRecurring(h, uid(), todayKey()));
+                        toast(`${h.note} agora é recorrente (lança sozinho todo dia ${h.day}).`);
+                      }}
+                    >
+                      Recorrente
+                    </button>
+                    <button className="icon" aria-label="Dispensar" onClick={() => setPrefs({ dismissedSubs: [...prefs.dismissedSubs, h.key] })}>
+                      <Icon name="x" size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           {budgets.length > 0 && (
             <Card title="Orçamento por categoria" actions={<a className="link small" href="#/config">Editar</a>}>

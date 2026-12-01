@@ -7,6 +7,7 @@ import { categoriesByUse, quickPicks, type QuickPick } from '../core/insights';
 import { formatBRL } from '../core/money';
 import { monthOf, todayKey } from '../core/months';
 import { allTags, parseTags } from '../core/search';
+import { parseEntryText } from '../core/textEntry';
 import type { Expense, RecurringExpense } from '../core/types';
 import { deleteExpense, deleteRecurring, putExpense, putRecurring } from '../db/actions';
 import { toast, useBRL, useData } from './components';
@@ -51,6 +52,7 @@ export function QuickAddSheet() {
   const [shared, setShared] = useState<null | { paidBy: 'me' | 'partner'; myPct: number }>(null);
   const [repeat, setRepeat] = useState(false);
   const [more, setMore] = useState(false);
+  const [typed, setTyped] = useState('');
   const fmt = useBRL();
   const sheet = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
@@ -65,6 +67,7 @@ export function QuickAddSheet() {
     setShared(null);
     setRepeat(false);
     setMore(false);
+    setTyped('');
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeQuickAdd();
     window.addEventListener('keydown', onKey);
     document.body.classList.add('sheet-open');
@@ -90,6 +93,22 @@ export function QuickAddSheet() {
     setCategory(p.category);
     setNote(p.note ?? '');
   }
+  // Categoria escolhida (por atalho ou texto) fica visível na fileira de chips.
+  useEffect(() => {
+    if (isOpen) sheet.current?.querySelector('.scroll-chips:not(.picks) .chip.on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [category, isOpen]);
+
+  /** "uber 25 ontem": preenche valor, nota, categoria, data e tags enquanto digita. */
+  function onTyped(t: string) {
+    setTyped(t);
+    const p = parseEntryText(t, todayKey(), data.settings.categories, data.settings.categoryRules);
+    setCents(p.amount ? Math.round(p.amount * 100) : 0);
+    setNote(p.note);
+    if (p.category) setCategory(p.category);
+    setDate(p.date);
+    if (p.tags.length) setTags(p.tags.join(' '));
+  }
+
   function toggleTag(t: string) {
     const cur = parseTags(tags);
     setTags((cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]).join(' '));
@@ -180,7 +199,16 @@ export function QuickAddSheet() {
         <div key={cents} className={`amount ${amount > 0 ? 'pop' : 'empty'}`} aria-live="polite">
           {formatBRL(amount)}
         </div>
-        {picks.length > 0 && cents === 0 && (
+        <input
+          className="input type-entry"
+          placeholder="Ou escreva: uber 25 ontem"
+          value={typed}
+          onChange={(e) => onTyped(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && amount > 0 && void save()}
+          aria-label="Lançar por texto"
+          enterKeyHint="done"
+        />
+        {picks.length > 0 && cents === 0 && !typed && (
           <div className="chips scroll-chips picks" aria-label="Recentes">
             {picks.map((p) => (
               <button key={`${p.category}${p.amount}${p.note}`} className="chip pick" onClick={() => usePick(p)}>

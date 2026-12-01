@@ -12,6 +12,7 @@ import { haptic } from './platform';
 import { openQuickAdd, QuickAddSheet, useQuickAddOpen } from './QuickAdd';
 import { Calendar } from './screens/Calendar';
 import { Closing } from './screens/Closing';
+import { Import } from './screens/Import';
 import { Settle } from './screens/Settle';
 import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
@@ -45,9 +46,9 @@ const TABS: [string, string, IconName][] = [
   ['mais', 'Mais', 'grid'],
 ];
 
-const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos', 'agenda', 'acerto'];
+const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos', 'agenda', 'acerto', 'importar'];
 // Profundidade de cada rota: define se a transição entra pela direita (avançar) ou pela esquerda (voltar).
-const ORDER: Record<string, number> = { '': 0, gastos: 0.5, agenda: 0.5, acerto: 0.5, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
+const ORDER: Record<string, number> = { '': 0, gastos: 0.5, agenda: 0.5, acerto: 0.5, importar: 0.7, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
 
 /** Direção da última navegação, calculada na troca de rota (não a cada render). */
 function useDirection(route: string): 'fwd' | 'back' {
@@ -109,6 +110,7 @@ export function App() {
     case 'gastos': screen = <Expenses key={monthArg} month={monthArg} />; break;
     case 'agenda': screen = <Calendar key={monthArg} month={monthArg} />; break;
     case 'acerto': screen = <Settle />; break;
+    case 'importar': screen = <Import />; break;
     case 'mes': screen = <Closing month={monthArg} />; break;
     case 'ano': screen = <Year />; break;
     case 'mais': screen = <More />; break;

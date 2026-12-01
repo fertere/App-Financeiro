@@ -440,3 +440,15 @@ button.hero-big { display: block; background: none; border: 0; color: inherit; f
 .lock-pad span { display: block; }
 .lock-hint { max-width: 320px; margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) { .pin-dots.err { animation: none; } }
+
+/* ---------- v1.6: importação, assinaturas, texto ---------- */
+.grid2.tight { gap: 8px; margin-bottom: 14px; }
+.grid2.tight .btn { margin: 0; }
+.import-list li { align-items: flex-start; }
+.import-list li > input[type=checkbox] { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--accent); flex: 0 0 auto; }
+.import-list li.dup { opacity: .55; }
+.import-list b { white-space: normal; }
+.import-list .inline { margin-top: 6px; gap: 6px; align-items: center; }
+.small-select { padding: 6px 8px; font-size: .85rem; width: auto; min-height: 0; }
+button.link { background: none; border: 0; padding: 4px; font: inherit; color: var(--accent-strong); font-weight: 600; cursor: pointer; text-decoration: none; }
+.type-entry { margin: 0 0 10px; text-align: center; }

@@ -4,7 +4,7 @@ Prioridade: P1 (próximo) · P2 · P3.
 
 Critério de escopo: o app é organizacional — ver de forma efetiva onde entra e onde sai o dinheiro, para achar pontos de melhoria e controle.
 
-- P1 — v1.6.0: importar extrato OFX/CSV com categorização por palavras-chave (`rules/category-keywords.json` + `settings.categoryRules`), detectar assinaturas (gastos que se repetem), lançar por texto ("uber 25 ontem").
+- P3 — Importar também as entradas do extrato direto no fechamento (por fonte).
 - P1 — v1.7.0: orçamento base zero (cada real da renda com destino), patrimônio líquido com evolução, tela de resumo mensal com destaques ("gastou 30% a mais em Transporte").
 - P3 — Editar um lançamento já feito (hoje: apagar e lançar de novo).
 

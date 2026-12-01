@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { ALERT_RULES } from '../../core/alerts';
 import { DEFAULT_TAX, uid } from '../../core/defaults';
+import { DEFAULT_CATEGORY_RULES } from '../../core/importer';
 import { todayKey } from '../../core/months';
 import { makeBackup, parseBackup, SCHEMA_VERSION } from '../../core/schema';
 import type { Settings as S, TaxParams } from '../../core/types';
@@ -25,6 +26,8 @@ export function Settings() {
   const setTax = (patch: Partial<TaxParams>) => set({ tax: { ...s.tax, ...patch } });
   const fileRef = useRef<HTMLInputElement>(null);
   const [newCat, setNewCat] = useState('');
+  const [ruleKw, setRuleKw] = useState('');
+  const [ruleCat, setRuleCat] = useState(s.categories[0] ?? '');
 
   async function downloadBackup() {
     const json = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 2);
@@ -131,6 +134,23 @@ export function Settings() {
         <div className="inline">
           <input className="input" placeholder="Nova categoria" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
           <button className="btn small" onClick={() => { const c = newCat.trim(); if (c && !s.categories.includes(c)) set({ categories: [...s.categories, c] }); setNewCat(''); }}>Adicionar</button>
+        </div>
+      </Card>
+
+      <Card title="Regras de categoria" actions={<span className="muted small">importação e texto</span>}>
+        <p className="muted small">Se a descrição contém a palavra, o gasto vai para a categoria. As suas valem antes das {DEFAULT_CATEGORY_RULES.length} regras padrão.</p>
+        {s.categoryRules.map((r, i) => (
+          <div className="inline" key={`${r.keyword}-${i}`}>
+            <span className="grow">“{r.keyword}” → {r.category}</span>
+            <button className="icon" aria-label={`Remover regra ${r.keyword}`} onClick={() => set({ categoryRules: s.categoryRules.filter((_, j) => j !== i) })}>×</button>
+          </div>
+        ))}
+        <div className="inline">
+          <input className="input" placeholder="Palavra (ex.: smartfit)" value={ruleKw} onChange={(e) => setRuleKw(e.target.value)} />
+          <select className="input narrow" value={ruleCat} onChange={(e) => setRuleCat(e.target.value)} aria-label="Categoria da regra">
+            {s.categories.map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <button className="btn small" onClick={() => { const k = ruleKw.trim().toLowerCase(); if (k) set({ categoryRules: [{ keyword: k, category: ruleCat || s.categories[0] }, ...s.categoryRules] }); setRuleKw(''); }}>Adicionar</button>
         </div>
       </Card>
 

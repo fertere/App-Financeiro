@@ -14,10 +14,12 @@ export interface UiPrefs {
   /** Bloqueio: hash do PIN (nunca o PIN), sal e se usa biometria. null = sem bloqueio. */
   lock: { pinHash: string; salt: string; length: number; biometric: boolean } | null;
   autoBackup: boolean;
+  /** Sugestões de assinatura dispensadas (chave de core/subscriptions). */
+  dismissedSubs: string[];
 }
 
 const KEY = 'financas.ui';
-const DEFAULTS: UiPrefs = { theme: 'system', accent: 'teal', hideValues: false, reminders: DEFAULT_REMINDERS, lock: null, autoBackup: true };
+const DEFAULTS: UiPrefs = { theme: 'system', accent: 'teal', hideValues: false, reminders: DEFAULT_REMINDERS, lock: null, autoBackup: true, dismissedSubs: [] };
 
 function read(): UiPrefs {
   try {

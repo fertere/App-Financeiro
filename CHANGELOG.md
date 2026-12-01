@@ -2,6 +2,16 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.6.0] — 2026-12-01
+### Adicionado
+- **Importar extrato OFX/CSV** (Mais → Importar extrato, ou em Gastos). Lê OFX 1.x/2.x e CSV de conta ou fatura (separador `;`, `,` ou tab; valores `1.234,56` ou `-1234.56`; datas `dd/mm/aaaa` ou ISO; colunas pelo cabeçalho). Só as saídas viram gasto; as entradas do arquivo aparecem somadas para conferir o fechamento. Prévia com categoria sugerida, duplicados desmarcados (id do banco ou mesma data + valor) e "Desfazer".
+- **Categorização por palavras-chave como dados**: `rules/category-keywords.json` (padrão) + regras suas (`settings.categoryRules`, editáveis em Configurações → Regras de categoria). "Lembrar" na prévia cria a regra.
+- **Detectar assinaturas**: em Gastos, "Parece assinatura" lista o que se repete em 3+ meses com valor parecido (±15%) e ainda não é recorrente. Um toque transforma em recorrente; o "×" dispensa.
+- **Lançar por texto** na folha de lançamento: "uber 25 ontem", "mercado 132,90 #casa", "barbeiro 40 12/02". Preenche valor, nota, categoria (nome da categoria ou regras), data e tags enquanto você digita; Enter lança.
+- `core/importer.ts`, `core/subscriptions.ts`, `core/textEntry.ts` com testes.
+### Observações
+- **Esquema de dados inalterado (v2)**: `Expense.externalId` e `settings.categoryRules` já vieram na v1.4. Sugestões dispensadas ficam no aparelho.
+
 ## [1.5.0] — 2026-12-01
 ### Adicionado
 - **Lembretes locais** (APK, `@capacitor/local-notifications`): dia 1º para fechar o mês anterior (some se já fechou), **resumo do mês** com destaques e véspera do vencimento de cada parcela não paga. Horário e cada tipo configuráveis em Configurações → Lembretes. Tocar na notificação abre a tela certa. Reagendado sempre que os dados mudam.
