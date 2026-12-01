@@ -4,7 +4,6 @@ Prioridade: P1 (próximo) · P2 · P3.
 
 Critério de escopo: o app é organizacional — ver de forma efetiva onde entra e onde sai o dinheiro, para achar pontos de melhoria e controle.
 
-- P1 — v1.5.0: lembrete local (dia 1º fechar o mês; parcelas a vencer), backup automático do .json, bloqueio por PIN/biometria, atalho ao segurar o ícone, widget Android (sobra do mês + lançar), notificação do resumo mensal.
 - P1 — v1.6.0: importar extrato OFX/CSV com categorização por palavras-chave (`rules/category-keywords.json` + `settings.categoryRules`), detectar assinaturas (gastos que se repetem), lançar por texto ("uber 25 ontem").
 - P1 — v1.7.0: orçamento base zero (cada real da renda com destino), patrimônio líquido com evolução, tela de resumo mensal com destaques ("gastou 30% a mais em Transporte").
 - P3 — Editar um lançamento já feito (hoje: apagar e lançar de novo).

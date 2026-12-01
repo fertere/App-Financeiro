@@ -3,6 +3,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { monthOf, todayKey } from '../core/months';
 import { loadAll, requestPersistence } from '../db/db';
 import { runRecurring } from '../db/actions';
+import { LockScreen, useLocked } from './Lock';
+import { runAutoBackup, syncReminders, updateWidget } from './native';
+import { getPrefs } from './prefs';
 import { DataContext, Skeleton } from './components';
 import { Icon, type IconName } from './icons';
 import { haptic } from './platform';
@@ -75,6 +78,27 @@ export function App() {
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [ready]);
+  // Depois que os dados param de mudar (2 s): reagenda lembretes, atualiza o widget e faz o backup automático.
+  useEffect(() => {
+    if (!data) return;
+    const t = window.setTimeout(() => {
+      void syncReminders(data).catch(() => undefined);
+      void updateWidget(data);
+      void runAutoBackup(data).catch(() => undefined);
+    }, 2000);
+    return () => window.clearTimeout(t);
+  }, [data]);
+  // Atalho "#/lancar" (PWA instalada: segurar o ícone) com o app já aberto.
+  useEffect(() => {
+    if (route === 'lancar') {
+      history.replaceState(null, '', '#/');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      openQuickAdd();
+    }
+  }, [route]);
+  const locked = useLocked();
+
+  if (locked && getPrefs().lock) return <LockScreen />;
 
   if (data === undefined) return <Skeleton />;
   if (data === null) return <Welcome />;

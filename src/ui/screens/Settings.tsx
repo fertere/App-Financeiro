@@ -13,6 +13,7 @@ import { Toggle } from './Profile';
 import { Icon } from '../icons';
 import { ACCENTS, setPrefs, THEME_LABEL, usePrefs } from '../prefs';
 import { circularTransition } from '../fx';
+import { AutoBackupCard, RemindersCard, SecurityCard } from './DeviceSettings';
 
 const pctIn = (v: number) => Math.round(v * 10000) / 100;
 
@@ -80,6 +81,10 @@ export function Settings() {
         </div>
         <p className="muted small">Preferências deste aparelho: não entram no backup.</p>
       </Card>
+
+      <SecurityCard />
+      <RemindersCard />
+      <AutoBackupCard />
 
       <Card title="INSS (progressivo)" actions={<button className="btn small" onClick={() => setTax({ inss: structuredClone(DEFAULT_TAX.inss) })}>Padrão {DEFAULT_TAX.year}</button>}>
         {s.tax.inss.map((b, i) => (

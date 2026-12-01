@@ -4,4 +4,7 @@
     <string name="title_activity_main">Finanças</string>
     <string name="package_name">app.financas.pessoal</string>
     <string name="custom_url_scheme">app.financas.pessoal</string>
+    <string name="widget_description">Sobra do mês e botão para lançar gasto</string>
+    <string name="shortcut_add_short">Lançar gasto</string>
+    <string name="shortcut_add_long">Lançar um gasto</string>
 </resources>

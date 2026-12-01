@@ -2,6 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.5.0] — 2026-12-01
+### Adicionado
+- **Lembretes locais** (APK, `@capacitor/local-notifications`): dia 1º para fechar o mês anterior (some se já fechou), **resumo do mês** com destaques e véspera do vencimento de cada parcela não paga. Horário e cada tipo configuráveis em Configurações → Lembretes. Tocar na notificação abre a tela certa. Reagendado sempre que os dados mudam.
+- **Resumo do mês** no núcleo (`core/summary.ts`): categorias com variação ≥ 30% e ≥ R$ 50 contra a média dos 3 meses anteriores, categoria nova, maior gasto e sobra realizada × prevista.
+- **Backup automático** do .json: um arquivo por dia quando algo muda, guardando os 7 últimos. No APK vai para `Documentos/Financas` (sobrevive a desinstalar); no navegador, cópias internas com botão "Baixar". Liga/desliga e "Fazer agora" em Configurações.
+- **Bloqueio por PIN** (4 a 8 dígitos; só o hash SHA-256 com sal fica salvo) e **biometria** no APK (`@aparajita/capacitor-biometric-auth`). Bloqueia ao abrir e ao voltar depois de 1 minuto fora.
+- **Atalho ao segurar o ícone**: "Lançar gasto" (APK: `res/xml/shortcuts.xml` + `financas://lancar`; PWA instalada: `shortcuts` do manifest → `#/lancar`).
+- **Widget Android** (3×1): sobra prevista do mês, entradas × saídas e botão "+" que abre o lançamento. Respeita "esconder valores". Plugin local `WidgetBridge` (Java) recebe os textos do app.
+### Observações
+- **Esquema de dados inalterado (v2).** Lembretes, bloqueio e backup automático são preferências do aparelho (`localStorage`), fora do backup.
+- Novas permissões no APK: notificações, alarme exato, iniciar com o aparelho (reagendar lembretes) e biometria.
+
 ## [1.4.0] — 2026-12-01
 ### Adicionado
 - **Busca e filtro** em Gastos: texto (nota, categoria, #tag, sem diferenciar acento), categorias, tags, faixa de valor, período e "só divididos". Com filtro ativo, procura em todos os meses e mostra quantidade e total.
