@@ -18,6 +18,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do
 ### Alterado
 - **Início simplificado**: saiu a linha "Fixos · Dívidas · Variáveis" do cartão principal, o botão de tema do cabeçalho (continua em Configurações → Aparência) e o atalho "Lançar gasto" (o "+" faz isso). Ficam 3 atalhos.
 - Visual mais limpo: cartões sem borda e com mais respiro, botões primários em cor sólida.
+### Corrigido
+- **Botão voltar do Android** não fecha mais o app: fecha a folha de lançamento se estiver aberta, senão volta à tela/aba anterior; só sai do app a partir do Início (`@capacitor/app`, listener `backButton`).
 ### Observações
 - **Esquema de dados inalterado (v1)**, sem migração. A cor de destaque fica no `localStorage` (`financas.ui`), junto do tema, fora do backup. `/core` não foi alterado.
 - Tudo respeita "reduzir movimento" do sistema.

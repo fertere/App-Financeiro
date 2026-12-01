@@ -19,7 +19,8 @@ export function openQuickAdd() {
   emit();
   void haptic();
 }
-function closeQuickAdd() {
+export const isQuickAddOpen = () => open;
+export function closeQuickAdd() {
   open = false;
   emit();
 }

@@ -55,3 +55,20 @@ export async function haptic(kind: 'light' | 'success' = 'light') {
     /* sem vibração disponível */
   }
 }
+
+/**
+ * Botão "voltar" do Android (só no APK). Sem listener, o Capacitor fecha o app direto.
+ * Ordem: fecha a folha aberta → volta à tela/aba anterior do histórico → só sai do app no Início.
+ * `closeOverlay` devolve true se havia algo aberto e foi fechado.
+ */
+export async function initBackButton(closeOverlay: () => boolean) {
+  if (!isNative) return;
+  const { App } = await import('@capacitor/app');
+  await App.addListener('backButton', ({ canGoBack }) => {
+    if (closeOverlay()) return;
+    const route = location.hash.replace(/^#\/?/, '').split('/')[0];
+    if (!route) return void App.exitApp();
+    if (canGoBack) history.back();
+    else location.hash = '#/';
+  });
+}
