@@ -4,17 +4,17 @@ import { categoryBreakdown } from '../../core/insights';
 import { sum } from '../../core/money';
 import { addMonths, monthLong, monthOf, todayKey } from '../../core/months';
 import { recurringMonthlyTotal } from '../../core/recurring';
-import { allTags, filterExpenses, isEmptyFilter, type ExpenseFilter } from '../../core/search';
+import { allTags, filterExpenses, isEmptyFilter, recategorize, type ExpenseFilter } from '../../core/search';
 import { myShare } from '../../core/shared';
 import { detectSubscriptions, hintToRecurring } from '../../core/subscriptions';
 import { uid } from '../../core/defaults';
 import { setPrefs, usePrefs } from '../prefs';
 import type { Expense } from '../../core/types';
-import { deleteExpense, deleteRecurring, putExpense, putRecurring } from '../../db/actions';
+import { deleteExpense, deleteRecurring, putExpense, putExpenses, putRecurring } from '../../db/actions';
 import { Donut } from '../charts';
 import { Card, MoneyInput, Page, Progress, toast, useBRL, useData } from '../components';
 import { Icon } from '../icons';
-import { openQuickAdd } from '../QuickAdd';
+import { editExpense, openQuickAdd } from '../QuickAdd';
 import { useSwipeLeft } from '../fx';
 import { haptic } from '../platform';
 
@@ -30,6 +30,8 @@ export function Expenses({ month: initial }: { month: string }) {
   const [month, setMonth] = useState(initial);
   const [f, setF] = useState<ExpenseFilter>({});
   const [showFilters, setShowFilters] = useState(false);
+  /** Seleção para editar em lote (null = modo normal). */
+  const [sel, setSel] = useState<Set<string> | null>(null);
   const searching = !isEmptyFilter(f);
   const patch = (p: Partial<ExpenseFilter>) => setF({ ...f, ...p });
   const toggleIn = (k: 'categories' | 'tags', v: string) => {
@@ -50,6 +52,31 @@ export function Expenses({ month: initial }: { month: string }) {
   const prefs = usePrefs();
   const hints = detectSubscriptions(data.expenses, data.recurringExpenses, todayKey(), prefs.dismissedSubs);
   const cats = [...new Set([...data.settings.categories, ...data.expenses.map((e) => e.category)])];
+
+  function toggleSel(id: string) {
+    if (!sel) return;
+    const next = new Set(sel);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSel(next);
+  }
+
+  async function bulkCategory(category: string) {
+    if (!sel) return;
+    const changed = recategorize(data.expenses, sel, category);
+    const before = data.expenses.filter((e) => changed.some((c) => c.id === e.id));
+    await putExpenses(changed);
+    setSel(null);
+    toast(`${changed.length} ${changed.length === 1 ? 'lançamento movido' : 'lançamentos movidos'} para ${category}.`, () => void putExpenses(before));
+  }
+
+  async function bulkDelete() {
+    if (!sel) return;
+    const gone = data.expenses.filter((e) => sel.has(e.id));
+    await Promise.all(gone.map((e) => deleteExpense(e.id)));
+    setSel(null);
+    toast(`${gone.length} ${gone.length === 1 ? 'lançamento apagado' : 'lançamentos apagados'}.`, () => void putExpenses(gone));
+  }
 
   async function remove(e: Expense) {
     void haptic();
@@ -209,6 +236,25 @@ export function Expenses({ month: initial }: { month: string }) {
         </>
       )}
 
+      {list.length > 0 && (
+        <div className="result-head">
+          <span className="muted small">{sel ? `${sel.size} selecionado(s)` : 'Toque num lançamento para editar.'}</span>
+          <button className="link small" onClick={() => setSel(sel ? null : new Set())}>{sel ? 'Cancelar' : 'Selecionar'}</button>
+        </div>
+      )}
+      {sel && sel.size > 0 && (
+        <Card className="bulk-bar" title="Mover selecionados para">
+          <div className="chips">
+            {cats.map((c) => (
+              <button key={c} className="chip small" onClick={() => void bulkCategory(c)}>{c}</button>
+            ))}
+          </div>
+          <button className="btn small danger-text with-icon" onClick={() => void bulkDelete()}>
+            <Icon name="trash" size={16} /> Apagar {sel.size}
+          </button>
+        </Card>
+      )}
+
       {[...byDay].map(([day, items]) => (
         <section key={day} className="day">
           <header className="day-head">
@@ -218,9 +264,13 @@ export function Expenses({ month: initial }: { month: string }) {
           <Card>
             <ul className="tx">
               {items.map((e) => (
-                <SwipeItem key={e.id} onDelete={() => remove(e)}>
-                  <span className="avatar">{e.category.slice(0, 1)}</span>
-                  <div className="grow">
+                <SwipeItem key={e.id} onDelete={() => remove(e)} disabled={!!sel}>
+                  {sel ? (
+                    <input type="checkbox" className="sel-box" checked={sel.has(e.id)} onChange={() => toggleSel(e.id)} aria-label={`Selecionar ${e.note || e.category}`} />
+                  ) : (
+                    <span className="avatar">{e.category.slice(0, 1)}</span>
+                  )}
+                  <button className="grow tx-main" onClick={() => (sel ? toggleSel(e.id) : editExpense(e))} aria-label={`${sel ? 'Selecionar' : 'Editar'} ${e.note || e.category}, ${fmt(e.amount)}`}>
                     <b>{e.note || e.category}</b>
                     <small className="muted">
                       {e.category}
@@ -228,11 +278,13 @@ export function Expenses({ month: initial }: { month: string }) {
                       {e.shared && ` · dividido, sua parte ${fmt(myShare(e))}`}
                       {e.tags?.length ? ' · ' + e.tags.map((t) => '#' + t).join(' ') : ''}
                     </small>
-                  </div>
-                  <span className="num">−{fmt(e.amount)}</span>
-                  <button className="icon" aria-label="Apagar" onClick={() => remove(e)}>
-                    <Icon name="trash" size={18} />
                   </button>
+                  <span className="num">−{fmt(e.amount)}</span>
+                  {!sel && (
+                    <button className="icon" aria-label="Apagar" onClick={() => remove(e)}>
+                      <Icon name="trash" size={18} />
+                    </button>
+                  )}
                 </SwipeItem>
               ))}
             </ul>
@@ -246,12 +298,12 @@ export function Expenses({ month: initial }: { month: string }) {
 }
 
 /** Linha que apaga ao ser arrastada para a esquerda (o botão de lixeira continua como alternativa). */
-function SwipeItem({ children, onDelete }: { children: ReactNode; onDelete: () => void }) {
+function SwipeItem({ children, onDelete, disabled }: { children: ReactNode; onDelete: () => void; disabled?: boolean }) {
   const swipe = useSwipeLeft(onDelete);
   return (
     <li className="swipe">
       <span className="swipe-bg" aria-hidden="true"><Icon name="trash" size={20} /></span>
-      <div className="swipe-fg" {...swipe}>{children}</div>
+      <div className="swipe-fg" {...(disabled ? {} : swipe)}>{children}</div>
     </li>
   );
 }

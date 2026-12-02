@@ -474,3 +474,16 @@ button.link { background: none; border: 0; padding: 4px; font: inherit; color: v
 .avatar.hl-categoryDown { background: var(--accent-soft); color: var(--pos); }
 .avatar.hl-newCategory { background: var(--warn-bg); color: var(--warn); }
 .tx li .input.money { max-width: 120px; }
+
+/* v1.8: tocar no lançamento edita; seleção em lote */
+.tx .tx-main { display: flex; flex-direction: column; align-items: stretch; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; flex: 1; }
+.tx .tx-main small { display: block; }
+.sel-box { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0 9px; }
+.bulk-bar .chips { margin-bottom: 10px; }
+.welcome-step { font-size: 1.7rem !important; margin: 4px 0 14px !important; }
+.choice-list { display: grid; gap: 8px; margin-bottom: 18px; }
+.choice { text-align: left; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.choice.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.btn.ghost { background: transparent; box-shadow: none; }
+.welcome .inline { margin-bottom: 8px; }
+.welcome .grid2 { margin-top: 18px; }

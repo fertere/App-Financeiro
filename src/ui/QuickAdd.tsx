@@ -16,9 +16,19 @@ import { reducedMotion } from './fx';
 import { haptic } from './platform';
 
 let open = false;
+/** Lançamento sendo editado (null = lançamento novo). */
+let editing: Expense | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((l) => l());
 export function openQuickAdd() {
+  editing = null;
+  open = true;
+  emit();
+  void haptic();
+}
+/** Abre a mesma folha preenchida com um lançamento existente, para corrigir valor, categoria, data etc. */
+export function editExpense(e: Expense) {
+  editing = e;
   open = true;
   emit();
   void haptic();
@@ -57,17 +67,22 @@ export function QuickAddSheet() {
   const sheet = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
 
+  const [edit, setEdit] = useState<Expense | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
-    setCents(0);
-    setNote('');
-    setDate(todayKey());
+    const e = editing;
+    setEdit(e);
+    setCents(e ? Math.round(e.amount * 100) : 0);
+    setNote(e?.note ?? '');
+    setDate(e?.date ?? todayKey());
     setDone(false);
-    setTags('');
-    setShared(null);
+    setTags(e?.tags?.join(' ') ?? '');
+    setShared(e?.shared ? { paidBy: e.shared.paidBy, myPct: e.shared.myPct } : null);
     setRepeat(false);
     setMore(false);
     setTyped('');
+    if (e) setCategory(e.category);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeQuickAdd();
     window.addEventListener('keydown', onKey);
     document.body.classList.add('sheet-open');
@@ -82,9 +97,9 @@ export function QuickAddSheet() {
   const cats = isOpen ? categoriesByUse(data, today) : data.settings.categories;
   const knownTags = isOpen ? allTags(data.expenses).slice(0, 8) : [];
   const partner = data.settings.partnerName.trim() || 'Outra pessoa';
-  // Ao abrir, começa na categoria mais usada.
+  // Ao abrir um lançamento novo, começa na categoria mais usada.
   useEffect(() => {
-    if (isOpen) setCategory(categoriesByUse(data, todayKey())[0] ?? 'Outros');
+    if (isOpen && !editing) setCategory(categoriesByUse(data, todayKey())[0] ?? 'Outros');
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function usePick(p: QuickPick) {
@@ -126,6 +141,7 @@ export function QuickAddSheet() {
 
   async function save() {
     if (amount <= 0) return toast('Informe o valor.');
+    if (edit) return saveEdit(edit);
     const rec: RecurringExpense | null = repeat
       ? { id: uid(), amount, category, note: note.trim() || undefined, tags: parseTags(tags), day: Number(date.slice(8)), startMonth: monthOf(date), generatedThrough: monthOf(date) }
       : null;
@@ -155,6 +171,25 @@ export function QuickAddSheet() {
     });
   }
 
+  async function saveEdit(old: Expense) {
+    const e: Expense = {
+      ...old,
+      date,
+      amount,
+      category,
+      note: note.trim() || undefined,
+      tags: parseTags(tags),
+      // Mantém "acertado" se só mudou outra coisa; mudar quem pagou ou a parte reabre o acerto.
+      shared: shared
+        ? { ...shared, settled: old.shared && old.shared.paidBy === shared.paidBy && old.shared.myPct === shared.myPct ? old.shared.settled : false }
+        : null,
+    };
+    await putExpense(e);
+    void haptic('success');
+    closeQuickAdd();
+    toast(`Alterado: ${fmt(amount)} em ${category}.`, () => void putExpense(old));
+  }
+
   // Arrastar o topo da folha para baixo fecha (passou de 110 px); menos que isso, ela volta.
   const dragHandlers = {
     onPointerDown(ev: PointerEvent<HTMLElement>) {
@@ -182,7 +217,7 @@ export function QuickAddSheet() {
   return (
     <div className={`sheet-wrap ${isOpen ? 'open' : ''}`} aria-hidden={!isOpen}>
       <div className="scrim" onClick={closeQuickAdd} />
-      <section ref={sheet} className={`sheet ${done ? 'done' : ''}`} role="dialog" aria-modal="true" aria-label="Lançar gasto">
+      <section ref={sheet} className={`sheet ${done ? 'done' : ''}`} role="dialog" aria-modal="true" aria-label={edit ? 'Editar gasto' : 'Lançar gasto'}>
         <div className="sheet-success" aria-hidden={!done}>
           <span><Icon name="check" size={44} /></span>
           <b>Lançado!</b>
@@ -190,7 +225,7 @@ export function QuickAddSheet() {
         <div className="sheet-drag" {...dragHandlers}>
           <div className="grabber" />
         <header className="sheet-head">
-          <h2>Novo gasto</h2>
+          <h2>{edit ? 'Editar gasto' : 'Novo gasto'}</h2>
           <button className="icon" aria-label="Fechar" onClick={closeQuickAdd}>
             <Icon name="x" />
           </button>
@@ -199,7 +234,7 @@ export function QuickAddSheet() {
         <div key={cents} className={`amount ${amount > 0 ? 'pop' : 'empty'}`} aria-live="polite">
           {formatBRL(amount)}
         </div>
-        <input
+        {!edit && <input
           className="input type-entry"
           placeholder="Ou escreva: uber 25 ontem"
           value={typed}
@@ -207,8 +242,8 @@ export function QuickAddSheet() {
           onKeyDown={(e) => e.key === 'Enter' && amount > 0 && void save()}
           aria-label="Lançar por texto"
           enterKeyHint="done"
-        />
-        {picks.length > 0 && cents === 0 && !typed && (
+        />}
+        {!edit && picks.length > 0 && cents === 0 && !typed && (
           <div className="chips scroll-chips picks" aria-label="Recentes">
             {picks.map((p) => (
               <button key={`${p.category}${p.amount}${p.note}`} className="chip pick" onClick={() => usePick(p)}>
@@ -237,9 +272,11 @@ export function QuickAddSheet() {
           <button className={`chip ${shared ? 'on' : ''}`} aria-pressed={!!shared} onClick={() => setShared(shared ? null : { paidBy: 'me', myPct: 50 })}>
             <Icon name="users" size={16} /> Dividido
           </button>
-          <button className={`chip ${repeat ? 'on' : ''}`} aria-pressed={repeat} onClick={() => setRepeat(!repeat)}>
-            <Icon name="repeat" size={16} /> Todo mês
-          </button>
+          {!edit && (
+            <button className={`chip ${repeat ? 'on' : ''}`} aria-pressed={repeat} onClick={() => setRepeat(!repeat)}>
+              <Icon name="repeat" size={16} /> Todo mês
+            </button>
+          )}
           <button className={`chip ${more || tags ? 'on' : ''}`} aria-pressed={more} onClick={() => setMore(!more)}>
             <Icon name="tag" size={16} /> Tags
           </button>
@@ -289,7 +326,7 @@ export function QuickAddSheet() {
           ))}
         </div>
         <button className="btn primary block" disabled={amount <= 0} onClick={save}>
-          Lançar
+          {edit ? 'Salvar alteração' : 'Lançar'}
         </button>
       </section>
     </div>

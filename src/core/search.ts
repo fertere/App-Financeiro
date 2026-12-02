@@ -56,3 +56,8 @@ export function allTags(list: Expense[]): string[] {
 export function parseTags(s: string): string[] {
   return [...new Set(s.split(/[\s,#]+/).map((t) => t.trim().toLowerCase()).filter(Boolean))];
 }
+
+/** Troca a categoria dos lançamentos escolhidos (edição em lote). Devolve só os que mudaram. */
+export function recategorize(expenses: Expense[], ids: ReadonlySet<string>, category: string): Expense[] {
+  return expenses.filter((e) => ids.has(e.id) && e.category !== category).map((e) => ({ ...e, category }));
+}
