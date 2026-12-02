@@ -6,7 +6,8 @@ PWA de planejamento financeiro pessoal: lançamentos, fechamento mensal (previst
 ```bash
 npm install
 npm run dev        # desenvolvimento (abra o IP da máquina no celular, mesma rede: npm run dev -- --host)
-npm test           # testes do núcleo
+npm test           # testes do núcleo (Vitest)
+npm run e2e        # testes de tela (Playwright; rode `npm run build` antes)
 npm run build      # gera dist/ (site estático; publicar em qualquer hospedagem estática)
 npm run preview    # serve o build localmente
 ```
@@ -33,6 +34,7 @@ Os dados da PWA e do APK são separados; use backup/restauração para passar de
 
 ## Estrutura
 ```
+e2e/           testes de tela ponta a ponta (Playwright, celular emulado, relógio fixo)
 src/core/      núcleo de cálculo: funções puras, sem React (payroll, projection, alerts, export, schema) + testes
 src/rules/     regras como DADOS: tabela INSS/IR 2026, alertas, categorias
 src/knowledge/ base de conhecimento (v3)
