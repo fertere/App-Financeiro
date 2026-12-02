@@ -14,12 +14,17 @@ export interface UiPrefs {
   /** Bloqueio: hash do PIN (nunca o PIN), sal e se usa biometria. null = sem bloqueio. */
   lock: { pinHash: string; salt: string; length: number; biometric: boolean } | null;
   autoBackup: boolean;
+  /**
+   * Senha dos backups (manual e automático). Fica só no armazenamento privado do app; serve para que o
+   * arquivo que sai do app (Documentos, Drive, WhatsApp) não seja legível. null = backup sem senha.
+   */
+  backupPassword: string | null;
   /** Sugestões de assinatura dispensadas (chave de core/subscriptions). */
   dismissedSubs: string[];
 }
 
 const KEY = 'financas.ui';
-const DEFAULTS: UiPrefs = { theme: 'system', accent: 'teal', hideValues: false, reminders: DEFAULT_REMINDERS, lock: null, autoBackup: true, dismissedSubs: [] };
+const DEFAULTS: UiPrefs = { theme: 'system', accent: 'teal', hideValues: false, reminders: DEFAULT_REMINDERS, lock: null, autoBackup: true, backupPassword: null, dismissedSubs: [] };
 
 function read(): UiPrefs {
   try {

@@ -4,6 +4,7 @@ import { DEFAULT_TAX, uid } from '../../core/defaults';
 import { DEFAULT_CATEGORY_RULES } from '../../core/importer';
 import { todayKey } from '../../core/months';
 import { makeBackup, parseBackup, SCHEMA_VERSION } from '../../core/schema';
+import { decryptBackup, encryptBackup, isEncryptedBackup } from '../../core/backupCrypto';
 import type { Settings as S, TaxParams } from '../../core/types';
 import { deleteScenario, putScenario, saveProfile, saveSettings } from '../../db/actions';
 import { replaceAll, wipe } from '../../db/db';
@@ -30,8 +31,9 @@ export function Settings() {
   const [ruleCat, setRuleCat] = useState(s.categories[0] ?? '');
 
   async function downloadBackup() {
-    const json = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 2);
+    const plain = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 2);
     try {
+      const json = prefs.backupPassword ? await encryptBackup(plain, prefs.backupPassword) : plain;
       await deliverFile(`financas-backup-${todayKey()}.json`, json, 'application/json', 'Backup do Finanças');
     } catch (e) {
       alert((e as Error).message);
@@ -40,7 +42,13 @@ export function Settings() {
 
   async function restore(file: File) {
     try {
-      const d = parseBackup(await file.text());
+      let text = await file.text();
+      if (isEncryptedBackup(text)) {
+        const pw = prompt('Este backup tem senha. Digite a senha:');
+        if (!pw) return;
+        text = await decryptBackup(text, pw);
+      }
+      const d = parseBackup(text);
       if (!confirm('Restaurar este backup? Os dados atuais serão substituídos.')) return;
       await replaceAll(d);
       toast('Backup restaurado.');
@@ -211,7 +219,10 @@ export function Settings() {
       </Card>
 
       <Card title="Backup">
-        <button className="btn block" onClick={downloadBackup}>Exportar backup (.json)</button>
+        <Field label="Senha do backup (opcional)" hint="Com senha, o arquivo exportado e o backup automático ficam cifrados (AES-256). Sem a senha não há como abrir: guarde-a bem.">
+          <input className="input" type="password" autoComplete="new-password" placeholder="Sem senha" value={prefs.backupPassword ?? ''} onChange={(e) => setPrefs({ backupPassword: e.target.value || null })} />
+        </Field>
+        <button className="btn block" onClick={downloadBackup}>Exportar backup (.json){prefs.backupPassword ? ' com senha' : ''}</button>
         <button className="btn block" onClick={() => fileRef.current?.click()}>Restaurar backup</button>
         <input ref={fileRef} type="file" accept={isNative ? '*/*' : 'application/json,.json'} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ''; }} />
         <button className="btn block danger-text" onClick={async () => { if (confirm('Substituir tudo pelos dados de exemplo?')) await replaceAll(sampleData()); }}>Carregar dados de exemplo</button>

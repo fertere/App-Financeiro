@@ -1,10 +1,10 @@
 // Tela de bloqueio por PIN (e biometria no APK). O PIN nunca é salvo: só o hash com sal (core/lock.ts).
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { hashPin, shouldRelock } from '../core/lock';
+import { shouldRelock, verifyPin } from '../core/lock';
 import { Icon } from './icons';
 import { biometryUnlock } from './native';
 import { haptic, isNative } from './platform';
-import { getPrefs } from './prefs';
+import { getPrefs, setPrefs } from './prefs';
 
 let locked = !!getPrefs().lock;
 let hiddenAt: number | null = null;
@@ -52,7 +52,9 @@ export function LockScreen() {
 
   async function check(p: string) {
     if (p.length < cfg.length) return;
-    if ((await hashPin(p, cfg.salt)) === cfg.pinHash) {
+    const v = await verifyPin(p, cfg.salt, cfg.pinHash);
+    if (v.ok) {
+      if (v.upgraded) setPrefs({ lock: { ...cfg, pinHash: v.upgraded } });
       void haptic('success');
       unlock();
       return;

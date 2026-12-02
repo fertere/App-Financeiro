@@ -487,3 +487,4 @@ button.link { background: none; border: 0; padding: 4px; font: inherit; color: v
 .btn.ghost { background: transparent; box-shadow: none; }
 .welcome .inline { margin-bottom: 8px; }
 .welcome .grid2 { margin-top: 18px; }
+.error-pre { white-space: pre-wrap; word-break: break-word; font-size: .8rem; }

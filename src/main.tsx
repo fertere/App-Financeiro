@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './ui/App';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { initBackButton, isNative } from './ui/platform';
 import { closeQuickAdd, isQuickAddOpen, openQuickAdd } from './ui/QuickAdd';
 import { initLock } from './ui/Lock';
@@ -27,6 +28,8 @@ if (!isNative) registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

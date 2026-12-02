@@ -57,6 +57,7 @@ export function SecurityCard() {
         ) : (
           <>
             <p className="muted small">Pede um PIN {isNative ? '(ou a biometria) ' : ''}ao abrir o app e ao voltar depois de 1 minuto fora.</p>
+            <p className="muted small">Protege contra quem pega o celular desbloqueado. Não cifra os dados guardados no aparelho; para isso, use backup com senha.</p>
             <button className="btn block" onClick={() => setEditing(true)}>Ativar bloqueio por PIN</button>
           </>
         )
