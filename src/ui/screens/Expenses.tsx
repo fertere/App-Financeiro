@@ -4,7 +4,7 @@ import { categoryBreakdown } from '../../core/insights';
 import { sum } from '../../core/money';
 import { addMonths, monthLong, monthOf, todayKey } from '../../core/months';
 import { recurringMonthlyTotal } from '../../core/recurring';
-import { allTags, filterExpenses, isEmptyFilter, recategorize, type ExpenseFilter } from '../../core/search';
+import { allTags, expensesToCsv, filterExpenses, isEmptyFilter, recategorize, type ExpenseFilter } from '../../core/search';
 import { myShare } from '../../core/shared';
 import { detectSubscriptions, hintToRecurring } from '../../core/subscriptions';
 import { uid } from '../../core/defaults';
@@ -16,7 +16,7 @@ import { Card, MoneyInput, Page, Progress, toast, useBRL, useData } from '../com
 import { Icon } from '../icons';
 import { editExpense, openQuickAdd } from '../QuickAdd';
 import { useSwipeLeft } from '../fx';
-import { haptic } from '../platform';
+import { deliverFile, haptic } from '../platform';
 
 const WEEK = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 function dayTitle(d: string) {
@@ -76,6 +76,15 @@ export function Expenses({ month: initial }: { month: string }) {
     await Promise.all(gone.map((e) => deleteExpense(e.id)));
     setSel(null);
     toast(`${gone.length} ${gone.length === 1 ? 'lançamento apagado' : 'lançamentos apagados'}.`, () => void putExpenses(gone));
+  }
+
+  async function exportCsv() {
+    const name = searching ? `financas-gastos-busca-${todayKey()}.csv` : `financas-gastos-${month}.csv`;
+    try {
+      await deliverFile(name, '\ufeff' + expensesToCsv(list, myShare), 'text/csv', 'Gastos do Finanças');
+    } catch (e) {
+      toast((e as Error).message);
+    }
   }
 
   async function remove(e: Expense) {
@@ -239,7 +248,10 @@ export function Expenses({ month: initial }: { month: string }) {
       {list.length > 0 && (
         <div className="result-head">
           <span className="muted small">{sel ? `${sel.size} selecionado(s)` : 'Toque num lançamento para editar.'}</span>
-          <button className="link small" onClick={() => setSel(sel ? null : new Set())}>{sel ? 'Cancelar' : 'Selecionar'}</button>
+          <span>
+            {!sel && <button className="link small" onClick={() => void exportCsv()}>Exportar CSV</button>}{' '}
+            <button className="link small" onClick={() => setSel(sel ? null : new Set())}>{sel ? 'Cancelar' : 'Selecionar'}</button>
+          </span>
         </div>
       )}
       {sel && sel.size > 0 && (

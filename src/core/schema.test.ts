@@ -37,6 +37,7 @@ describe('backup e migração', () => {
     delete v1.recurringExpenses;
     delete v1.budgetPlans;
     delete v1.netWorthItems;
+    delete v1.goals;
     (v1.fixedCosts as Record<string, unknown>[]).forEach((c) => delete c.dueDay);
     v1.expenses = [{ id: 'e1', date: '2027-01-05', amount: 30, category: 'Transporte', note: 'uber' }];
     const back = parseBackup(JSON.stringify({ app: 'app-financeiro', schemaVersion: 1, appVersion: '1.3.0', data: v1 }));
@@ -50,5 +51,6 @@ describe('backup e migração', () => {
     expect(back.recurringExpenses).toEqual([]);
     expect(back.budgetPlans).toEqual([]);
     expect(back.netWorthItems).toEqual([]);
+    expect(back.goals).toEqual([]);
   });
 });

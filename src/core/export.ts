@@ -8,6 +8,8 @@ import { settlement } from './shared';
 import { netWorthAt } from './netWorth';
 import { monthSummary } from './summary';
 import type { AppData, DateKey, SplitRule } from './types';
+import { goalStatus } from './goals';
+import { monthIndicators } from './metrics';
 
 /**
  * Análise fica atrás desta interface. v1: exportar texto para colar no Claude.
@@ -116,6 +118,25 @@ export function buildStateMarkdown(data: AppData, today: DateKey): string {
     L.push(`- ${d.name}: ${d.count} × ${formatBRL(d.installment)} desde ${monthLabel(d.startMonth)}; ${paid} paga(s), restam ${formatBRL(round2((d.count - paid) * d.installment))}.`);
   }
   L.push('');
+
+  if (data.goals.length) {
+    L.push('## Metas');
+    for (const g of data.goals) {
+      const s = goalStatus(g, month);
+      const prazo = g.targetMonth ? ` até ${monthLabel(g.targetMonth)}` : ' (sem prazo)';
+      const ritmo = s.done ? 'atingida' : s.perMonth !== null ? `pede ${formatBRL(s.perMonth)}/mês${s.late ? ', prazo vencido' : ''}` : s.etaMonths !== null ? `~${s.etaMonths} meses no ritmo atual` : 'sem ritmo ainda';
+      L.push(`- ${g.name}: ${formatBRL(s.saved)} de ${formatBRL(g.target)}${prazo}; ${ritmo}.`);
+    }
+    L.push('');
+  }
+
+  {
+    const i = monthIndicators(data, month);
+    const p = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
+    L.push(`## Indicadores (${monthLabel(month)}, ${i.realized ? 'realizado' : 'previsto'})`);
+    L.push(`- Taxa de poupança ${p(i.savingRate)}; fixos ${p(i.fixedPct)}, dívidas ${p(i.debtPct)}, variáveis ${p(i.variablePct)} da renda.`);
+    L.push('');
+  }
 
   L.push(`## Projeção ${year} (por cenário)`);
   L.push('| Cenário | Entra | Sai | Sobra |');

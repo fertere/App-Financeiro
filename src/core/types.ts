@@ -236,6 +236,19 @@ export interface AppData {
   recurringExpenses: RecurringExpense[];
   budgetPlans: BudgetPlan[];
   netWorthItems: NetWorthItem[];
+  goals: Goal[];
+}
+
+/** Meta: juntar `target` até `targetMonth` (ou sem prazo). O dinheiro vem do "Guardar" do plano do mês. */
+export interface Goal {
+  id: string;
+  name: string;
+  target: number;
+  /** Mês-limite (inclusive). null = sem prazo. */
+  targetMonth: MonthKey | null;
+  /** Quanto foi guardado para a meta em cada mês. */
+  contributions: Record<MonthKey, number>;
+  createdAt: string;
 }
 
 /**

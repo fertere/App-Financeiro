@@ -6,6 +6,8 @@ const LINKS: [string, string, string, IconName][] = [
   ['#/gastos', 'Gastos variáveis', 'Histórico de lançamentos por mês', 'receipt'],
   ['#/agenda', 'Calendário', 'Vencimentos de fixos, parcelas e recorrentes', 'calendar'],
   ['#/acerto', 'Acerto de contas', 'Gastos divididos: quem deve a quem', 'users'],
+  ['#/metas', 'Metas', 'Quanto juntar até quando, com o Guardar do plano', 'coins'],
+  ['#/indicadores', 'Indicadores', 'Taxa de poupança, % da renda, inflação pessoal e vazamentos', 'chart'],
   ['#/patrimonio', 'Patrimônio', 'O que você tem − o que deve, com evolução', 'coins'],
   ['#/importar', 'Importar extrato', 'OFX ou CSV do banco, com categoria automática', 'receipt'],
   ['#/perfil', 'Perfil e renda', 'Salário, descontos, rendas extras e eventuais', 'user'],

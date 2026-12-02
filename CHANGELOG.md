@@ -2,6 +2,16 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.10.0] — 2026-12-02
+O que os apps pagos têm e cabe na proposta: metas, indicadores e relatório em planilha.
+### Adicionado
+- **Metas** (Mais → Metas): nome, valor e prazo opcional. Mostra quanto guardar por mês até o prazo, atraso, e sem prazo estima quando chega pelo ritmo dos últimos 3 meses. Compara a soma que as metas pedem com o "Guardar" do plano base zero do mês. Registro do que foi guardado por mês. `core/goals.ts`.
+- **Indicadores** (Mais → Indicadores), início do diagnóstico da v2: % da renda em fixos, dívidas e variáveis, taxa de poupança com tendência de 12 meses (fechado = realizado, aberto = previsto), **inflação pessoal** dos fixos (mesmos custos contra 12 meses antes) e **vazamentos** (gastos abaixo de R$ 30 que se repetem, em média por mês e em horas de trabalho). `core/metrics.ts`.
+- **Exportar CSV** em Gastos (mês ou resultado da busca): `;` e vírgula decimal, abre direto no Excel/Planilhas. `expensesToCsv` em `core/search.ts`.
+- Exportação para o Claude: seções **Metas** e **Indicadores**.
+### Alterado
+- **Esquema de dados v3 → v4, com migração automática**: tabela nova `goals`. Nada é convertido; backups v1 a v3 continuam restaurando. Backup da v1.10 não abre em versões anteriores.
+
 ## [1.9.0] — 2026-12-02
 Pronto para outras pessoas: licença, privacidade, loja e menos atrito para lançar.
 ### Adicionado

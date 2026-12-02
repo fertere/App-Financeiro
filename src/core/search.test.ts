@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recategorize, allTags, filterExpenses, isEmptyFilter, parseTags } from './search';
+import { expensesToCsv, recategorize, allTags, filterExpenses, isEmptyFilter, parseTags } from './search';
 import type { Expense } from './types';
 
 const ex = (id: string, category: string): Expense => ({ id, date: '2027-02-01', amount: 10, category });
@@ -39,5 +39,21 @@ describe('busca e filtro', () => {
   it('lista e interpreta tags', () => {
     expect(allTags(list)).toEqual(['rotina', 'presente']);
     expect(parseTags('#Viagem casa, viagem')).toEqual(['viagem', 'casa']);
+  });
+});
+
+describe('exportar CSV', () => {
+  it('gera ; com vírgula decimal, datas dd/mm/aaaa e escapa aspas', () => {
+    const list: Expense[] = [
+      { id: '2', date: '2027-02-10', amount: 50, category: 'Lazer', note: 'Cinema "3D"', tags: ['casal'], shared: { paidBy: 'me', myPct: 50 } },
+      { id: '1', date: '2027-02-01', amount: 12.5, category: 'Transporte' },
+    ];
+    const csv = expensesToCsv(list, (e) => (e.shared ? e.amount / 2 : e.amount));
+    expect(csv.split('\n')).toEqual([
+      'Data;Valor;Sua parte;Categoria;Nota;Tags;Dividido',
+      '01/02/2027;12,50;12,50;Transporte;;;não',
+      '10/02/2027;50,00;25,00;Lazer;"Cinema ""3D""";#casal;sim',
+      '',
+    ]);
   });
 });

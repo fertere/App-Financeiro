@@ -61,3 +61,13 @@ export function parseTags(s: string): string[] {
 export function recategorize(expenses: Expense[], ids: ReadonlySet<string>, category: string): Expense[] {
   return expenses.filter((e) => ids.has(e.id) && e.category !== category).map((e) => ({ ...e, category }));
 }
+
+/** Lançamentos em CSV (separador `;`, decimal com vírgula: abre direto no Excel/Sheets em português). */
+export function expensesToCsv(list: Expense[], myShareOf: (e: Expense) => number): string {
+  const esc = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const num = (v: number) => v.toFixed(2).replace('.', ',');
+  const rows = [...list]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((e) => [e.date.split('-').reverse().join('/'), num(e.amount), num(myShareOf(e)), e.category, e.note ?? '', (e.tags ?? []).map((t) => '#' + t).join(' '), e.shared ? 'sim' : 'não'].map(esc).join(';'));
+  return ['Data;Valor;Sua parte;Categoria;Nota;Tags;Dividido', ...rows].join('\n') + '\n';
+}

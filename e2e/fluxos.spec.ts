@@ -103,3 +103,31 @@ test('tela Sobre mostra privacidade e licença', async ({ page }) => {
   await expect(page.getByText(/só neste aparelho/)).toBeVisible();
   await expect(page.getByText(/AGPL/)).toBeVisible();
 });
+
+test('metas: criar, registrar o mês e ver o que falta', async ({ page }) => {
+  await setupWizard(page);
+  await page.goto('/#/metas');
+  await page.getByRole('button', { name: 'Nova meta' }).click();
+  await page.getByPlaceholder(/Reserva de emergência/).fill('Viagem');
+  await page.locator('input.money').first().fill('1200');
+  await page.locator('input[type=month]').fill('2027-07');
+  await page.getByRole('button', { name: 'Criar meta' }).click();
+  // fev–jul = 6 meses → 200/mês
+  await expect(page.getByText(/Guardar R\$\s200,00\/mês/)).toBeVisible();
+  await page.getByPlaceholder(/Guardado em/).fill('300');
+  await page.getByRole('button', { name: 'Registrar' }).click();
+  await expect(page.getByText('25%')).toBeVisible();
+});
+
+test('indicadores e exportar CSV', async ({ page }) => {
+  await setupWizard(page);
+  await page.goto('/#/indicadores');
+  await expect(page.getByText('Sobra (taxa de poupança)')).toBeVisible();
+  await quickAdd(page, '1000', 'Lazer');
+  await page.goto('/#/gastos');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar CSV' }).click();
+  const text = (await import('node:fs')).readFileSync(await (await download).path(), 'utf8');
+  expect(text).toContain('Data;Valor;Sua parte;Categoria');
+  expect(text).toContain('10,00;10,00;Lazer');
+});

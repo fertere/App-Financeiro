@@ -8,7 +8,7 @@ import type { AppData } from './types';
  *  3. ganha um teste em schema.test.ts.
  * As mesmas migrações rodam ao restaurar um backup antigo e ao abrir o banco local.
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 type Migration = (data: Record<string, unknown>) => Record<string, unknown>;
 
@@ -36,6 +36,8 @@ export const MIGRATIONS: Record<number, Migration> = {
   }),
   // v2 → v3: orçamento base zero por mês e itens de patrimônio (tabelas novas, vazias).
   2: (d) => ({ ...d, budgetPlans: [], netWorthItems: [] }),
+  // v3 → v4: metas (tabela nova, vazia).
+  3: (d) => ({ ...d, goals: [] }),
 };
 
 export interface Backup {
@@ -76,7 +78,7 @@ function normalize(d: AppData): AppData {
   d.profile.toConfirm ??= [];
   d.profile.decisions ??= [];
   d.profile.benefits ??= [];
-  for (const k of ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses', 'budgetPlans', 'netWorthItems'] as const) d[k] ??= [];
+  for (const k of ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses', 'budgetPlans', 'netWorthItems', 'goals'] as const) d[k] ??= [];
   return d;
 }
 
