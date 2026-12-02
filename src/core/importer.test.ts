@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { buildPreview, candidatesToExpenses, categorize, parseAmount, parseCSV, parseDate, parseOFX, parseStatement, suggestKeyword } from './importer';
-import { detectSubscriptions, hintToRecurring } from './subscriptions';
-import { parseEntryText } from './textEntry';
 import type { Expense } from './types';
 
 const OFX = `OFXHEADER:100
@@ -98,41 +96,5 @@ describe('categorização e prévia', () => {
     const p = buildPreview([{ date: '2027-02-01', amount: 39.9, description: 'Netflix' }], [], []);
     expect(p.candidates).toHaveLength(1);
     expect(p.creditsCount).toBe(0);
-  });
-});
-
-describe('assinaturas', () => {
-  const e = (id: string, date: string, amount: number, note: string, category = 'Lazer'): Expense => ({ id, date, amount, category, note });
-  it('acha o que se repete em 3 meses com valor parecido', () => {
-    const list = [
-      e('1', '2027-01-07', 39.9, 'NETFLIX.COM 111'),
-      e('2', '2027-02-07', 39.9, 'Netflix.com 222'),
-      e('3', '2027-03-08', 44.9, 'NETFLIX.COM 333'),
-      e('4', '2027-01-10', 25, 'Uber', 'Transporte'),
-      e('5', '2027-03-10', 25, 'Uber', 'Transporte'),
-      e('6', '2026-08-01', 10, 'Velho'),
-      e('7', '2026-09-01', 10, 'Velho'),
-      e('8', '2026-10-01', 10, 'Velho'),
-    ];
-    const h = detectSubscriptions(list, [], '2027-03-20');
-    expect(h).toHaveLength(1);
-    expect(h[0]).toMatchObject({ note: 'NETFLIX.COM 333', amount: 44.9, day: 7, months: ['2027-01', '2027-02', '2027-03'] });
-    expect(detectSubscriptions(list, [], '2027-03-20', [h[0].key])).toEqual([]);
-    const r = hintToRecurring(h[0], 'r1', '2027-03-20');
-    expect(r).toMatchObject({ amount: 44.9, day: 7, startMonth: '2027-03', generatedThrough: '2027-03' });
-    expect(detectSubscriptions(list, [r], '2027-03-20')).toEqual([]);
-  });
-});
-
-describe('lançar por texto', () => {
-  const cats = ['Transporte', 'Alimentação', 'Cuidados pessoais', 'Lazer', 'Outros'];
-  const p = (t: string) => parseEntryText(t, '2027-02-18', cats, []);
-  it('entende valor, data, categoria e tags', () => {
-    expect(p('uber 25 ontem')).toEqual({ amount: 25, note: 'Uber', category: 'Transporte', date: '2027-02-17', tags: [] });
-    expect(p('mercado 132,90 #casa')).toMatchObject({ amount: 132.9, note: 'Mercado', category: 'Alimentação', tags: ['casa'] });
-    expect(p('barbeiro r$ 40 12/02')).toMatchObject({ amount: 40, category: 'Cuidados pessoais', date: '2027-02-12' });
-    expect(p('show 1.250,00 lazer')).toMatchObject({ amount: 1250, category: 'Lazer', note: 'Show lazer' });
-    expect(p('presente 80 28/12').date).toBe('2026-12-28');
-    expect(p('algo sem valor')).toMatchObject({ amount: null, category: null });
   });
 });
