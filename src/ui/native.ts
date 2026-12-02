@@ -6,6 +6,7 @@ import { monthLabel, monthOf, todayKey } from '../core/months';
 import { activeScenario, projectMonth } from '../core/projection';
 import { planReminders } from '../core/reminders';
 import { makeBackup } from '../core/schema';
+import { encryptBackup } from '../core/backupCrypto';
 import type { AppData } from '../core/types';
 import { formatBRL } from '../core/money';
 import { isNative } from './platform';
@@ -75,8 +76,9 @@ export function lastAutoBackup(): AutoBackupInfo | null {
  */
 export async function runAutoBackup(data: AppData): Promise<AutoBackupInfo | null> {
   if (!getPrefs().autoBackup) return null;
-  const json = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 1);
-  const hash = quickHash(JSON.stringify(data));
+  const plain = JSON.stringify(makeBackup(data, __APP_VERSION__), null, 1);
+  const pw = getPrefs().backupPassword;
+  const hash = quickHash(JSON.stringify(data) + (pw ? ':cifrado' : ''));
   let last: string | null = null;
   try {
     last = localStorage.getItem(LAST_HASH);
@@ -85,6 +87,7 @@ export async function runAutoBackup(data: AppData): Promise<AutoBackupInfo | nul
   }
   if (!needsAutoBackup(last, hash)) return null;
   const name = autoBackupName(todayKey());
+  const json = pw ? await encryptBackup(plain, pw) : plain;
   const where = isNative ? await writeNative(name, json) : await writeLocal(name, json);
   const info = { at: new Date().toISOString(), where };
   try {
@@ -183,10 +186,13 @@ export async function updateWidget(data: AppData) {
 // ---------- Atalho "Lançar gasto" (ícone segurado, widget, PWA) ----------
 
 /** Abre o lançamento quando o app é aberto por `financas://lancar` (APK) ou `#/lancar` (PWA). */
-export async function initDeepLinks(openAdd: () => void) {
+export async function initDeepLinks(openAdd: () => void, openWithText: (text: string) => void) {
   const handle = (url: string) => {
     if (/lancar/.test(url)) {
-      openAdd();
+      // financas://lancar?texto=… vem do "Compartilhar → Finanças" (MainActivity converte o ACTION_SEND).
+      const texto = new URL(url.replace(/^financas:\/\//, 'https://x/')).searchParams.get('texto');
+      if (texto) openWithText(texto);
+      else openAdd();
       return true;
     }
     return false;
@@ -194,6 +200,13 @@ export async function initDeepLinks(openAdd: () => void) {
   if (location.hash.startsWith('#/lancar')) {
     history.replaceState(null, '', '#/');
     openAdd();
+  }
+  // PWA instalada: share_target do manifest abre ./?texto=…&titulo=…
+  const q = new URLSearchParams(location.search);
+  const shared = [q.get('titulo'), q.get('texto')].filter(Boolean).join(' ');
+  if (shared) {
+    history.replaceState(null, '', location.pathname + '#/');
+    openWithText(shared);
   }
   if (!isNative) return;
   const { App } = await import('@capacitor/app');

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { sampleData } from '../sample/sample';
 import { evaluateAlerts } from './alerts';
-import { categoryBreakdown, recentExpenses, savingsSeries, upcomingInstallments, variableProgress } from './insights';
+import { categoryBreakdown, recentExpenses, savingsSeries, upcomingInstallments, variableProgress, categoriesByUse, dailyAllowance, quickPicks, yearCategoryTotals, yearSeries } from './insights';
 import type { Expense } from './types';
+import { projectMonth } from './projection';
 
 const exp = (id: string, date: string, amount: number, category: string): Expense => ({ id, date, amount, category });
 
@@ -93,5 +94,59 @@ describe('alvo dos alertas', () => {
     d.expenses = [exp('tv', '2027-02-03', 900, 'Compras')];
     const a = evaluateAlerts(d, '2027-02-04').find((x) => x.ruleId === 'big-purchase');
     expect(a?.target).toEqual({ kind: 'expense', expenseId: 'tv', month: '2027-02' });
+  });
+});
+
+const expx = (id: string, date: string, amount: number, category: string, extra: Partial<Expense> = {}): Expense => ({ id, date, amount, category, ...extra });
+
+describe('lançamento rápido', () => {
+  it('sugere as combinações mais repetidas e ordena categorias pelo uso', () => {
+    const d = sampleData();
+    d.expenses = [
+      expx('1', '2027-02-01', 25, 'Transporte', { note: 'Uber' }),
+      expx('2', '2027-02-03', 25, 'Transporte', { note: 'uber' }),
+      expx('3', '2027-02-04', 40, 'Cuidados pessoais', { note: 'Barbeiro' }),
+      expx('4', '2027-02-05', 99, 'Saúde e academia', { recurringId: 'r' }),
+      expx('5', '2026-06-01', 10, 'Lazer'),
+    ];
+    const picks = quickPicks(d, '2027-02-10');
+    expect(picks.map((p) => [p.category, p.amount, p.uses])).toEqual([['Transporte', 25, 2], ['Cuidados pessoais', 40, 1]]);
+    expect(categoriesByUse(d, '2027-02-10').slice(0, 3)).toEqual(['Transporte', 'Cuidados pessoais', 'Saúde e academia']);
+  });
+});
+
+describe('pode gastar hoje', () => {
+  it('divide o que resta do orçamento de variáveis pelos dias restantes', () => {
+    const d = sampleData();
+    d.settings.variableBudgets = { Transporte: 300 };
+    d.expenses = [expx('a', '2027-02-02', 100, 'Transporte')];
+    expect(dailyAllowance(d, '2027-02-19')).toEqual({ perDay: 20, remaining: 200, daysLeft: 10, basis: 'budget' });
+  });
+  it('sem orçamento, usa o que sobra depois de fixos e dívidas', () => {
+    const d = sampleData();
+    const p = projectMonth(d, d.scenarios[0], '2027-02').totals;
+    const a = dailyAllowance(d, '2027-02-28');
+    expect(a.basis).toBe('surplus');
+    expect(a.daysLeft).toBe(1);
+    expect(a.remaining).toBe(Math.round((p.income - p.fixed - p.debts) * 100) / 100);
+  });
+});
+
+describe('gráficos do ano', () => {
+  it('traz prevista, realizada (meses fechados) e saldo', () => {
+    const d = sampleData();
+    d.closings = [{ month: '2027-02', incomeRealized: 2900, fixedRealized: {}, savedBalance: 5000, note: '', closedAt: 'x' }];
+    const s = yearSeries(d, 2027);
+    expect(s).toHaveLength(12);
+    expect(s[0].realized).toBeNull();
+    expect(s[1]).toMatchObject({ month: '2027-02', saved: 5000, savedProjected: false });
+    expect(s[1].realized).not.toBeNull();
+    expect(s[2].savedProjected).toBe(true);
+    expect(s[2].saved).toBeGreaterThan(5000);
+  });
+  it('soma o gasto do ano por categoria', () => {
+    const d = sampleData();
+    d.expenses = [expx('a', '2027-01-02', 10, 'A'), expx('b', '2027-05-02', 30, 'A'), expx('c', '2027-05-02', 20, 'B'), expx('d', '2028-01-01', 99, 'B')];
+    expect(yearCategoryTotals(d, 2027).map((x) => [x.category, x.value])).toEqual([['A', 40], ['B', 20]]);
   });
 });

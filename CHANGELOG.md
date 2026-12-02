@@ -2,6 +2,44 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.10.0] — 2026-12-02
+O que os apps pagos têm e cabe na proposta: metas, indicadores e relatório em planilha.
+### Adicionado
+- **Metas** (Mais → Metas): nome, valor e prazo opcional. Mostra quanto guardar por mês até o prazo, atraso, e sem prazo estima quando chega pelo ritmo dos últimos 3 meses. Compara a soma que as metas pedem com o "Guardar" do plano base zero do mês. Registro do que foi guardado por mês. `core/goals.ts`.
+- **Indicadores** (Mais → Indicadores), início do diagnóstico da v2: % da renda em fixos, dívidas e variáveis, taxa de poupança com tendência de 12 meses (fechado = realizado, aberto = previsto), **inflação pessoal** dos fixos (mesmos custos contra 12 meses antes) e **vazamentos** (gastos abaixo de R$ 30 que se repetem, em média por mês e em horas de trabalho). `core/metrics.ts`.
+- **Exportar CSV** em Gastos (mês ou resultado da busca): `;` e vírgula decimal, abre direto no Excel/Planilhas. `expensesToCsv` em `core/search.ts`.
+- Exportação para o Claude: seções **Metas** e **Indicadores**.
+### Alterado
+- **Esquema de dados v3 → v4, com migração automática**: tabela nova `goals`. Nada é convertido; backups v1 a v3 continuam restaurando. Backup da v1.10 não abre em versões anteriores.
+
+## [1.9.0] — 2026-12-02
+Pronto para outras pessoas: licença, privacidade, loja e menos atrito para lançar.
+### Adicionado
+- **Licença GNU AGPL 3.0 ou posterior** (`LICENSE`, `package.json`): o código continua aberto, inclusive em versões modificadas.
+- **Política de privacidade** publicada junto com o app (`public/privacidade.html` → `/privacidade.html` no GitHub Pages). Exigida pela Play Store.
+- **Tela "Sobre e apoiar"** (Mais → Sobre e apoiar): o que acontece com os dados, licença, link do código e como apoiar. Formas de apoio são dados em `rules/support.json` (campo vazio não aparece); links de pagamento externo ficam escondidos no app Android por causa da política do Google Play.
+- **"Compartilhar → Finanças"**: texto de notificação ou comprovante do banco ("Compra aprovada: R$ 25,90 em UBER em 02/12") abre a folha de lançamento já preenchida com valor, data, nota e categoria, para conferir e lançar. No APK via `ACTION_SEND` (convertido em `financas://lancar?texto=…` na `MainActivity`); na PWA instalada via `share_target`. `parseSharedText` em `core/textEntry.ts`.
+- **`.aab` para a Play Store**: o workflow Android gera `financas.aab` (assinado com a mesma chave) junto com o APK e publica os dois na Release.
+### Observações
+- **Esquema de dados inalterado (v3)**, sem migração.
+
+## [1.8.0] — 2026-12-02
+Versão de consolidação: nada de tela grande nova; corrige o básico antes de abrir o app para outras pessoas.
+### Adicionado
+- **Editar lançamento**: tocar num gasto (em Gastos ou nos últimos lançamentos do Início) abre a mesma folha preenchida; "Salvar alteração" com "Desfazer". Mudar quem pagou ou a parte de um gasto dividido reabre o acerto.
+- **Edição em lote** em Gastos: "Selecionar" → marcar vários → mover para outra categoria ou apagar (com "Desfazer"). `recategorize` em `core/search.ts`.
+- **Configuração inicial por perfil** (assistente de 2 passos na 1ª abertura): CLT, PJ, MEI, autônomo/renda variável ou sem renda fixa; custos fixos principais com sugestões; saldo guardado. Os dados de exemplo continuam disponíveis. `core/onboarding.ts`.
+- **Backup com senha** (opcional, Configurações → Backup): o arquivo exportado e o backup automático saem cifrados com AES-GCM 256 (chave por PBKDF2-SHA-256, 310 mil iterações). Restaurar pede a senha. `core/backupCrypto.ts`.
+- **Tela de erro** (`ErrorBoundary`): se uma tela quebrar, o app mostra o erro com "Exportar backup agora" (lido direto do banco) e "Recarregar", em vez de tela branca.
+- **Testes de tela** com Playwright (`e2e/`, `npm run e2e`): primeira abertura pelo assistente, lançar/editar/mover em lote, fechar o mês, importar CSV e backup com senha. Rodam no CI em todo PR (`ci.yml`) e antes do deploy.
+### Alterado
+- **PIN com PBKDF2** (150 mil iterações) no lugar de SHA-256 simples. PINs antigos continuam funcionando e são regravados no formato novo no primeiro desbloqueio.
+- Texto do bloqueio deixa claro o que o PIN protege (a tela) e o que não protege (os dados no aparelho).
+- **Lembretes sem alarme exato**: a permissão `SCHEDULE_EXACT_ALARM` saiu do APK (o Google Play a restringe a apps de alarme/agenda). Os lembretes podem chegar alguns minutos depois do horário.
+- Testes do núcleo organizados por módulo (`budget.test.ts`, `importer.test.ts`…) em vez de por versão.
+### Observações
+- **Esquema de dados inalterado (v3)**, sem migração. A senha do backup fica nas preferências do aparelho (`localStorage`), fora do backup.
+
 ## [1.7.0] — 2026-12-01
 ### Adicionado
 - **Orçamento base zero** (Mês → Plano do mês): renda prevista − fixos − parcelas − orçamento por categoria − **Guardar** = 0. Mostra quanto falta dar destino (ou o que passou) e "Mandar o resto para Guardar". O plano vale só para aquele mês (copia o do mês anterior ao criar); sem plano, vale o orçamento padrão das configurações. Projeção, barras de orçamento e alertas usam o plano do mês.

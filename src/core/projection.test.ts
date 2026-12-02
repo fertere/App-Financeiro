@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleData } from '../sample/sample';
 import { calcInss, calcIrrf, payslip, plrNet, salaryPaidIn, thirteenth } from './payroll';
-import { projectMonth, projectSavings, projectYear } from './projection';
+import { projectMonth, projectSavings, projectYear, closingIncome, realizeMonth } from './projection';
 import { DEFAULT_TAX } from './defaults';
 
 const data = sampleData();
@@ -81,5 +81,16 @@ describe('Divisão e saldo projetado', () => {
     const s = projectSavings(d, core, ['2027-01', '2027-02']);
     expect(s['2027-01']).toBe(10000);
     expect(Math.round(s['2027-02'])).toBe(11408);
+  });
+});
+
+describe('entradas por fonte', () => {
+  it('o recebido é a soma das fontes quando informadas', () => {
+    expect(closingIncome({ incomeRealized: 100, incomeBySource: { salary: 2000, 'rec-youtube': 450.5 } })).toBe(2450.5);
+    expect(closingIncome({ incomeRealized: 100, incomeBySource: {} })).toBe(100);
+    expect(closingIncome({ incomeRealized: 100 })).toBe(100);
+    const d = sampleData();
+    const r = realizeMonth(d, d.scenarios[0], '2027-02', { month: '2027-02', incomeRealized: 0, incomeBySource: { salary: 2900, x: 100 }, fixedRealized: {}, savedBalance: 0, note: '', closedAt: '' });
+    expect(r.income).toBe(3000);
   });
 });

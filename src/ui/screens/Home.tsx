@@ -1,3 +1,4 @@
+import { editExpense } from '../QuickAdd';
 import { evaluateAlerts } from '../../core/alerts';
 import { dailyAllowance, recentExpenses, savingsSeries, upcomingInstallments, variableProgress } from '../../core/insights';
 import { settlement } from '../../core/shared';
@@ -120,10 +121,10 @@ export function Home() {
             {recent.map((e) => (
               <li key={e.id}>
                 <span className="avatar">{e.category.slice(0, 1)}</span>
-                <div className="grow">
+                <button className="grow tx-main" onClick={() => editExpense(e)} aria-label={`Editar ${e.note || e.category}`}>
                   <b>{e.note || e.category}</b>
                   <small className="muted">{e.category} · {ddmm(e.date)}</small>
-                </div>
+                </button>
                 <span className="num">−{fmt(e.amount)}</span>
               </li>
             ))}

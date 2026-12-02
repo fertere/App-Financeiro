@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AppData, BudgetPlan, Closing, Debt, Expense, FixedCost, NetWorthItem, Profile, RecurringExpense, Scenario, Settings } from '../core/types';
+import type { AppData, BudgetPlan, Closing, Debt, Expense, FixedCost, Goal, NetWorthItem, Profile, RecurringExpense, Scenario, Settings } from '../core/types';
 import { V2 } from '../core/schema';
 
 /**
@@ -19,6 +19,7 @@ class FinanceDB extends Dexie {
   recurringExpenses!: EntityTable<RecurringExpense, 'id'>;
   budgetPlans!: EntityTable<BudgetPlan, 'month'>;
   netWorthItems!: EntityTable<NetWorthItem, 'id'>;
+  goals!: EntityTable<Goal, 'id'>;
 
   constructor() {
     super('app-financeiro');
@@ -41,15 +42,17 @@ class FinanceDB extends Dexie {
       });
     // v3: orçamento base zero por mês e patrimônio (tabelas novas; nada a converter).
     this.version(3).stores({ budgetPlans: 'month', netWorthItems: 'id' });
+    // v4: metas (tabela nova; nada a converter).
+    this.version(4).stores({ goals: 'id' });
   }
 }
 
 export const db = new FinanceDB();
 
-const COLLECTIONS = ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses', 'budgetPlans', 'netWorthItems'] as const;
+const COLLECTIONS = ['fixedCosts', 'debts', 'expenses', 'closings', 'scenarios', 'recurringExpenses', 'budgetPlans', 'netWorthItems', 'goals'] as const;
 
 export async function loadAll(): Promise<AppData | null> {
-  const [profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses, budgetPlans, netWorthItems] = await Promise.all([
+  const [profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses, budgetPlans, netWorthItems, goals] = await Promise.all([
     db.profile.get('main'),
     db.settings.get('main'),
     db.fixedCosts.toArray(),
@@ -60,9 +63,10 @@ export async function loadAll(): Promise<AppData | null> {
     db.recurringExpenses.toArray(),
     db.budgetPlans.toArray(),
     db.netWorthItems.toArray(),
+    db.goals.toArray(),
   ]);
   if (!profile || !settings) return null;
-  return { profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses, budgetPlans, netWorthItems };
+  return { profile, settings, fixedCosts, debts, expenses, closings, scenarios, recurringExpenses, budgetPlans, netWorthItems, goals };
 }
 
 /** Substitui tudo de forma atômica (restaurar backup, carregar exemplo). */

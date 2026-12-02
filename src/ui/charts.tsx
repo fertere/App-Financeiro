@@ -153,8 +153,9 @@ export function Bars({ data, names }: { data: BarDatum[]; names: [string, string
 }
 
 /** Linha do saldo guardado: trecho informado contínuo, projeção tracejada. */
-export function SavingsLine({ points }: { points: SavingsPoint[] }) {
-  const fmt = useBRL();
+export function SavingsLine({ points, format, label = 'Saldo guardado: informado e projetado', realLabel = 'Informado' }: { points: SavingsPoint[]; format?: (v: number) => string; label?: string; realLabel?: string }) {
+  const brl = useBRL();
+  const fmt = format ?? brl;
   const [sel, setSel] = useState<number | null>(null);
   if (points.length < 2) return null;
   const W = 320;
@@ -177,10 +178,10 @@ export function SavingsLine({ points }: { points: SavingsPoint[] }) {
   return (
     <div className="spark">
       <div className="spark-head small">
-        <span className="muted">{p.projected ? 'Projeção' : 'Informado'} · {monthLabel(p.month)}</span>
+        <span className="muted">{p.projected ? 'Projeção' : realLabel} · {monthLabel(p.month)}</span>
         <b className="num">{fmt(p.value)}</b>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Saldo guardado: informado e projetado">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         <path d={`${path(0, points.length - 1)} L${x(points.length - 1)},${H - 14} L${x(0)},${H - 14} Z`} className="spark-area" />
         {lastReal > 0 && <path d={path(0, lastReal)} className="spark-line" />}
         <path d={path(lastReal, points.length - 1)} className="spark-line projected" />

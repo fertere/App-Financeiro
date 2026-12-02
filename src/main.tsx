@@ -2,8 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './ui/App';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { initBackButton, isNative } from './ui/platform';
-import { closeQuickAdd, isQuickAddOpen, openQuickAdd } from './ui/QuickAdd';
+import { closeQuickAdd, isQuickAddOpen, openQuickAdd, openQuickAddWithText } from './ui/QuickAdd';
 import { initLock } from './ui/Lock';
 import { initDeepLinks, initNotificationTaps } from './ui/native';
 import { initRipple } from './ui/fx';
@@ -15,7 +16,7 @@ initPrefs();
 initRipple();
 initLock();
 void initNotificationTaps();
-void initDeepLinks(openQuickAdd);
+void initDeepLinks(openQuickAdd, openQuickAddWithText);
 void initBackButton(() => {
   if (!isQuickAddOpen()) return false;
   closeQuickAdd();
@@ -27,6 +28,8 @@ if (!isNative) registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

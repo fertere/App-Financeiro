@@ -1,7 +1,8 @@
 {
   "name": "app-financeiro",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.10.0",
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "android": "npm run build && cap sync android"
+    "android": "npm run build && cap sync android",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^10.0.0",
@@ -30,6 +32,7 @@
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^8.6.3",
+    "@playwright/test": "1.63.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { describe, expect, it } from 'vitest';
 
-describe('upgrade do banco local v1 → v3', () => {
+describe('upgrade do banco local v1 → v4', () => {
   it('migra os dados gravados pela versão anterior do app', async () => {
     // Banco como a v1.3 deixava (versão 1 do Dexie).
     const old = new Dexie('app-financeiro');
@@ -15,7 +15,8 @@ describe('upgrade do banco local v1 → v3', () => {
 
     const { db, loadAll } = await import('./db');
     const data = await loadAll();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
+    expect(data?.goals).toEqual([]);
     expect(data?.budgetPlans).toEqual([]);
     expect(data?.netWorthItems).toEqual([]);
     expect(data?.expenses[0]).toMatchObject({ tags: [], shared: null, createdAt: '2027-01-02T12:00:00.000Z' });

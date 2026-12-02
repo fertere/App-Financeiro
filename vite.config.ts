@@ -23,6 +23,8 @@ export default defineConfig({
         start_url: '.',
         scope: '.',
         // Segurar o ícone da PWA instalada (Android/Chrome): atalho direto para lançar um gasto.
+        // "Compartilhar → Finanças" (Android/Chrome com a PWA instalada): o texto cai na folha de lançamento.
+        share_target: { action: './', method: 'GET', params: { title: 'titulo', text: 'texto' } },
         shortcuts: [{ name: 'Lançar gasto', short_name: 'Lançar', url: './#/lancar', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] }],
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -41,7 +41,7 @@ jobs:
             echo "::warning::Secret ANDROID_KEYSTORE_BASE64 ausente: APK assinado com chave de debug (não atualiza por cima)."
           fi
           chmod +x gradlew
-          ./gradlew assembleRelease -PversionCode=${{ github.run_number }} --no-daemon
+          ./gradlew assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --no-daemon
       - name: Publicar na Release
         if: github.event_name != 'pull_request'
         env:
@@ -50,13 +50,16 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           TAG="v$VERSION"
           cp android/app/build/outputs/apk/release/app-release.apk financas.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab financas.aab
           NOTES="APK Android da versão $VERSION (build ${{ github.run_number }}). Baixe financas.apk no celular e instale."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" financas.apk --clobber
+            gh release upload "$TAG" financas.apk financas.aab --clobber
           else
-            gh release create "$TAG" financas.apk --title "Finanças $VERSION" --notes "$NOTES" --target "$GITHUB_SHA" --latest
+            gh release create "$TAG" financas.apk financas.aab --title "Finanças $VERSION" --notes "$NOTES" --target "$GITHUB_SHA" --latest
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: financas-apk
-          path: financas.apk
+          name: financas-android
+          path: |
+            financas.apk
+            financas.aab

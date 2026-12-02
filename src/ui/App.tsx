@@ -26,6 +26,9 @@ import { Profile } from './screens/Profile';
 import { Settings } from './screens/Settings';
 import { Welcome } from './screens/Welcome';
 import { Year } from './screens/Year';
+import { About } from './screens/About';
+import { Goals } from './screens/Goals';
+import { Indicators } from './screens/Indicators';
 
 /** Roteador mínimo por hash: funciona offline e em qualquer subcaminho, sem dependência. */
 function useHash(): string[] {
@@ -49,9 +52,9 @@ const TABS: [string, string, IconName][] = [
   ['mais', 'Mais', 'grid'],
 ];
 
-const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos', 'agenda', 'acerto', 'importar', 'patrimonio'];
+const MORE = ['mais', 'perfil', 'fixos', 'dividas', 'config', 'gastos', 'agenda', 'acerto', 'importar', 'patrimonio', 'sobre', 'metas', 'indicadores'];
 // Profundidade de cada rota: define se a transição entra pela direita (avançar) ou pela esquerda (voltar).
-const ORDER: Record<string, number> = { '': 0, gastos: 0.5, agenda: 0.5, acerto: 0.5, importar: 0.7, patrimonio: 4, plano: 1.5, resumo: 1.5, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4 };
+const ORDER: Record<string, number> = { '': 0, gastos: 0.5, agenda: 0.5, acerto: 0.5, importar: 0.7, patrimonio: 4, plano: 1.5, resumo: 1.5, mes: 1, ano: 2, mais: 3, perfil: 4, fixos: 4, dividas: 4, config: 4, sobre: 4, metas: 4, indicadores: 4 };
 
 /** Direção da última navegação, calculada na troca de rota (não a cada render). */
 function useDirection(route: string): 'fwd' | 'back' {
@@ -124,6 +127,9 @@ export function App() {
     case 'fixos': screen = <Fixed />; break;
     case 'dividas': screen = <Debts />; break;
     case 'config': screen = <Settings />; break;
+    case 'sobre': screen = <About />; break;
+    case 'metas': screen = <Goals />; break;
+    case 'indicadores': screen = <Indicators />; break;
     default: screen = <Home />;
   }
   const current = MORE.includes(route ?? '') ? 'mais' : route === 'plano' || route === 'resumo' ? 'mes' : route ?? '';
