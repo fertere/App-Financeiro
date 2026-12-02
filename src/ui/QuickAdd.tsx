@@ -7,7 +7,7 @@ import { categoriesByUse, quickPicks, type QuickPick } from '../core/insights';
 import { formatBRL } from '../core/money';
 import { monthOf, todayKey } from '../core/months';
 import { allTags, parseTags } from '../core/search';
-import { parseEntryText } from '../core/textEntry';
+import { parseEntryText, parseSharedText } from '../core/textEntry';
 import type { Expense, RecurringExpense } from '../core/types';
 import { deleteExpense, deleteRecurring, putExpense, putRecurring } from '../db/actions';
 import { toast, useBRL, useData } from './components';
@@ -18,10 +18,21 @@ import { haptic } from './platform';
 let open = false;
 /** Lançamento sendo editado (null = lançamento novo). */
 let editing: Expense | null = null;
+/** Texto recebido de outro app ("Compartilhar → Finanças"), aplicado ao abrir a folha. */
+let sharedText: string | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((l) => l());
 export function openQuickAdd() {
   editing = null;
+  sharedText = null;
+  open = true;
+  emit();
+  void haptic();
+}
+/** Abre a folha já preenchida a partir de um texto compartilhado por outro app (o usuário confere e lança). */
+export function openQuickAddWithText(text: string) {
+  editing = null;
+  sharedText = text;
   open = true;
   emit();
   void haptic();
@@ -83,6 +94,14 @@ export function QuickAddSheet() {
     setMore(false);
     setTyped('');
     if (e) setCategory(e.category);
+    if (!e && sharedText) {
+      const p = parseSharedText(sharedText, todayKey(), data.settings.categories, data.settings.categoryRules);
+      sharedText = null;
+      setCents(p.amount ? Math.round(p.amount * 100) : 0);
+      setNote(p.note);
+      setDate(p.date);
+      if (p.category) setTimeout(() => setCategory(p.category!), 0);
+    }
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeQuickAdd();
     window.addEventListener('keydown', onKey);
     document.body.classList.add('sheet-open');

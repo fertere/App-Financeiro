@@ -55,3 +55,31 @@ export function parseEntryText(text: string, today: DateKey, categories: string[
   }
   return { amount: amount && amount > 0 ? Math.round(amount * 100) / 100 : null, note: note ? note[0].toUpperCase() + note.slice(1) : '', category, date, tags };
 }
+
+/**
+ * Texto compartilhado de outro app (notificação ou comprovante do banco, mensagem):
+ * "Compra aprovada no cartão final 1234: R$ 25,90 em UBER *TRIP em 02/12 às 14:32".
+ * Prefere o valor com "R$", a data dd/mm e o estabelecimento depois de " em "/" no "/" na ".
+ * O resultado cai na folha de lançamento para o usuário conferir antes de salvar.
+ */
+export function parseSharedText(text: string, today: DateKey, categories: string[], rules: CategoryRule[]): ParsedEntry {
+  const flat = ` ${text.replace(/\s+/g, ' ').trim()} `;
+  const money = /r\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/i.exec(flat);
+  const amountTxt = money ? money[1] : null;
+  // Estabelecimento: depois de "em/no/na/estabelecimento", até data, hora, valor ou pontuação.
+  const after = money ? flat.slice(money.index + money[0].length) : flat;
+  const place = /\s(?:em|no|na|estabelecimento:?)\s+([^,;.\n]+?)(?=\s(?:em|dia|às|as)\s+\d|\s\d{1,2}\/\d{1,2}|\s\d{1,2}:\d{2}|[,;.]|\s*$)/i.exec(after);
+  const date = /\s(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s/.exec(flat)?.[1];
+  const merchant = place?.[1]?.trim() ?? '';
+  const synthetic = [merchant || cleanup(flat), amountTxt, date].filter(Boolean).join(' ');
+  return parseEntryText(synthetic, today, categories, rules);
+}
+
+function cleanup(t: string): string {
+  return t
+    .replace(/r\$\s*[\d.,]+/gi, ' ')
+    .replace(/\b(compra|aprovada|realizada|pagamento|pix|enviado|cart[aã]o|cr[eé]dito|d[eé]bito|final\s*\d+|valor|de|no|na|em|às|as|\d{1,2}:\d{2}|\d{1,2}\/\d{1,2}(\/\d{2,4})?)\b/gi, ' ')
+    .replace(/[^\p{L}\d* ]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}

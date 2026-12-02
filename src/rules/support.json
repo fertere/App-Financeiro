@@ -1,0 +1,9 @@
+{
+  "_comment": "Formas de apoiar o projeto. Campo vazio = não aparece no app. Links externos de pagamento só aparecem fora do app Android (regra do Google Play para apps da loja).",
+  "pixKey": "",
+  "githubSponsors": "",
+  "otherUrl": "",
+  "monthlyCostNote": "Hoje o app custa praticamente R$ 0 por mês para manter: o site e os builds são gratuitos. Os custos aparecem ao publicar nas lojas e se um dia houver sincronização ou análise por IA.",
+  "sourceUrl": "https://github.com/fertere/App-Financeiro",
+  "privacyUrl": "https://fertere.github.io/App-Financeiro/privacidade.html"
+}

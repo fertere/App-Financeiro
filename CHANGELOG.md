@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versão do app em semver; esquema de dados versionado à parte (`SCHEMA_VERSION`).
 
+## [1.9.0] — 2026-12-02
+Pronto para outras pessoas: licença, privacidade, loja e menos atrito para lançar.
+### Adicionado
+- **Licença GNU AGPL 3.0 ou posterior** (`LICENSE`, `package.json`): o código continua aberto, inclusive em versões modificadas.
+- **Política de privacidade** publicada junto com o app (`public/privacidade.html` → `/privacidade.html` no GitHub Pages). Exigida pela Play Store.
+- **Tela "Sobre e apoiar"** (Mais → Sobre e apoiar): o que acontece com os dados, licença, link do código e como apoiar. Formas de apoio são dados em `rules/support.json` (campo vazio não aparece); links de pagamento externo ficam escondidos no app Android por causa da política do Google Play.
+- **"Compartilhar → Finanças"**: texto de notificação ou comprovante do banco ("Compra aprovada: R$ 25,90 em UBER em 02/12") abre a folha de lançamento já preenchida com valor, data, nota e categoria, para conferir e lançar. No APK via `ACTION_SEND` (convertido em `financas://lancar?texto=…` na `MainActivity`); na PWA instalada via `share_target`. `parseSharedText` em `core/textEntry.ts`.
+- **`.aab` para a Play Store**: o workflow Android gera `financas.aab` (assinado com a mesma chave) junto com o APK e publica os dois na Release.
+### Observações
+- **Esquema de dados inalterado (v3)**, sem migração.
+
 ## [1.8.0] — 2026-12-02
 Versão de consolidação: nada de tela grande nova; corrige o básico antes de abrir o app para outras pessoas.
 ### Adicionado

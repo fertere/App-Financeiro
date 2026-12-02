@@ -12,6 +12,7 @@ const LINKS: [string, string, string, IconName][] = [
   ['#/fixos', 'Custos fixos', 'Valores, tetos e divisão', 'repeat'],
   ['#/dividas', 'Dívidas parceladas', 'Parcelas e pagamentos', 'card'],
   ['#/config', 'Configurações', 'Tema, INSS, IR, cenários, alertas e backup', 'settings'],
+  ['#/sobre', 'Sobre e apoiar', 'Privacidade, código aberto e como ajudar', 'info'],
 ];
 
 export function More() {

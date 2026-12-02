@@ -53,6 +53,7 @@ test('fechar o mês grava o fechamento', async ({ page }) => {
   await setupWizard(page);
   await page.getByRole('link', { name: /Fechar mês/ }).click();
   await page.getByRole('button', { name: 'Fechar mês', exact: true }).click();
+  await expect(page.getByText(/Fechamento de .* salvo/)).toBeVisible();
   await page.goto('/');
   await expect(page.getByRole('link', { name: /Rever mês/ })).toBeVisible();
 });
@@ -83,4 +84,22 @@ test('backup com senha: exporta cifrado e restaura com a senha', async ({ page }
   page.on('dialog', (d) => void (d.type() === 'prompt' ? d.accept('segredo123') : d.accept()));
   await page.locator('input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) });
   await expect(page.getByText('Backup restaurado.')).toBeVisible();
+});
+
+test('texto compartilhado de outro app abre o lançamento preenchido', async ({ page }) => {
+  await setupWizard(page);
+  await page.goto('/?texto=' + encodeURIComponent('Compra aprovada: R$ 25,90 em UBER TRIP em 17/02 às 14:32'));
+  const sheet = page.getByRole('dialog', { name: 'Lançar gasto' });
+  await expect(sheet.getByText('R$ 25,90')).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Transporte', exact: true })).toHaveClass(/on/);
+  await sheet.getByRole('button', { name: 'Lançar', exact: true }).click();
+  await page.goto('/#/gastos');
+  await expect(page.getByText(/UBER TRIP/i).first()).toBeVisible();
+});
+
+test('tela Sobre mostra privacidade e licença', async ({ page }) => {
+  await setupWizard(page);
+  await page.goto('/#/sobre');
+  await expect(page.getByText(/só neste aparelho/)).toBeVisible();
+  await expect(page.getByText(/AGPL/)).toBeVisible();
 });

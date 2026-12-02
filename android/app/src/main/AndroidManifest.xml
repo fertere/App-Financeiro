@@ -26,6 +26,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="financas" android:host="lancar" />
             </intent-filter>
+            <!-- "Compartilhar → Finanças": texto de notificação/comprovante do banco vira um lançamento para conferir. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
